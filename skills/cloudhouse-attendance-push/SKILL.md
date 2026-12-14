@@ -1,0 +1,170 @@
+---
+name: cloudhouse-attendance-push
+description: "大云屋上周考勤汇总与推送。按最新规则用统计 API 取数，异常时核对当周 xlsx。只要工时表时仅导出，明确要求推送时才逐环节审批成员、组长、管理群和公告。"
+metadata:
+  version: "1.3.0"
+  requires:
+    bins: ["python3", "lark-cli"]
+---
+
+# cloudhouse-attendance-push — 每周考勤推送
+
+把考勤数据变成四类推送：**成员版**（考勤组/总工时/每日工时）、**组长版**（组内每人总时长+达标/差额）、**管理群总览**（各组整体情况）、**群公告**（@所有人 告知已推送）。数据默认经考勤统计 API 直取；口径与文案以 [`references/standards.md`](references/standards.md) 为准；计算与发送用 `scripts/` 确定性脚本。
+
+## 会话输入与执行范围
+
+先读 [考勤口径](references/standards.md)。`SKILL_DIR` 取本次加载的 SKILL.md 所在目录，DSH 会给出基目录。用当前工作区中仅本次使用的私有目录保存中间文件。按名称加载 `lark-shared`，缺少时用 `lark-cli ... --help` 确认命令和身份。权限不足时停止对应步骤，不自动换身份。退出码 10 需展示关键参数并获得明确批准后才重试。
+
+- **只汇总或导出**时执行 Step 0、1 的规则和数据校验，再复用 Step 8 的导出脚本，交付 xlsx 与异常清单。不得执行 Step 2–7、发送样板或群公告。默认导出到当前工作区，用户给出目录时用指定目录。
+- **推送**才执行完整流程。发起人只填写模板不等于批准发消息，样板和正式发送均按请求及下方各环节边界执行。规则和名册链接留空时按 Step 0 查找，有歧义再问。
+
+## 硬前置（缺一不推）
+
+- **重读最新规则**：每次执行前必须 `docs +fetch` 重新读取最新考勤规则（RULES_URL），以当次读取版本为准；达标线、双倍规则、考勤负责人可能变化，不得沿用上次口径。
+- **数据直取（默认，无需报表）**：每次执行前用考勤统计 API 拉取最新自然周每人每日「实际出勤时长」（`scripts/fetch_stats.py`）。API 异常（权限/接口不可用）才回退到发起人当次提供的最新周 xlsx；两者都没有 → 不推送，不得复用旧表。
+- **频次**：每周一次，按自然周（周一~周日）统计。
+
+## Step 0：运行时解析（不硬编码标识符）
+
+- **窗口**：上周自然周周一~周日，作为 `--start/--end`。
+- **RULES_URL**：用户给的考勤规则 wiki 链接，或 wiki 搜"考勤规则"；`docs +fetch` 读取各组每周要求与考勤负责人。
+- **名册 Base**：用户给的链接，或 `drive +search --doc-types bitable` 找含 姓名/年级/组别/负责人信息 字段的名册表；从链接提取 base token 与表 id。
+- **leaders.json**：`[{key,group,display,leader,open_id,req}]`；open_id 取名册「负责人信息」（组长）或 `contact +search-user`，与规则文档考勤负责人交叉一致；req 取文档。
+- **operator 工号**：统计 API 的 `user_id`（操作者）必须与 `employee_type` 同型——用 employee_no 时传操作者工号；传 employee_id 会报 1220001。工号从通讯录 `GET contact/v3/users/:open_id` 的 `employee_no` 读取（bot 身份可读）。
+
+## Step 1：数据获取
+
+### A. API 直取（默认，无报表依赖）
+
+```bash
+# 1) 生成 roster.json（名册按年级筛选；剔除离职成员，用 --exclude 指定姓名）
+#    [{ "name": "...", "open_id": "ou_..." }]
+# 2) 拉取最新自然周统计数据 → 与 parse_attendance.py 同构的 summary.json
+python3 "$SKILL_DIR/scripts/fetch_stats.py" --roster roster.json \
+  --start <YYYY-MM-DD> --end <YYYY-MM-DD> --out summary.json
+```
+
+默认从当前登录用户解析操作者，明确指定时才传 `--operator-open-id`。核对 stdout：人数、总工时范围、零工时名单；`invalid_user_list` 非空会报错退出（核对工号）。空响应、缺行、重复工号或异常工时需先核实，不按零工时推送。周合计 = 每日系统值之和（逐日已 1 位舍入，与旧配对口径差 ≤0.1h，属正常）。
+
+### B. 回退：xlsx（仅 API 异常时）
+
+```bash
+python3 "$SKILL_DIR/scripts/parse_attendance.py" <考勤.xlsx> \
+  --start <YYYY-MM-DD> --end <YYYY-MM-DD> --out summary.json
+```
+
+超差中止时先问用户差异原因，确认后加 `--known-correction 姓名=小时` 重跑。核对 stdout：人数、max_diff、双倍加成、零工时、奇数卡审计。
+
+## Step 2：姓名→open_id
+
+```bash
+lark-cli base +record-list --base-token <BASE> --table-id <TABLE> \
+  --field-id <姓名字段ID> --as user --format ndjson --output roster_full.ndjson   # 省略 --view-id！
+python3 "$SKILL_DIR/scripts/build_mapping.py" --summary summary.json --roster roster_full.ndjson --out mapping.json
+```
+
+missing/conflicts 用 `contact +search-user --queries` 兜底、按部门消歧；仍缺问用户。齐全才继续。
+
+## Step 3：成员卡 + 样板闸门
+
+```bash
+python3 "$SKILL_DIR/scripts/build_cards.py" --summary summary.json --mapping mapping.json \
+  --out-dir cards --rules-url <RULES_URL>
+lark-cli im +messages-send --as bot --user-id <请求者open_id> --msg-type interactive \
+  --content @cards/r<行号>.json --idempotency-key att-sample-<止MMDD>
+```
+
+通过 `im +messages-mget` 回读，请求者目视后在当前会话明确批准。未批准不批量。
+
+## Step 4：成员批量 + 核验
+
+manifest.json：每人 `{label,open_id,card:"cards/rNN.json",key:"att-<止MMDD>-rNN",expect:"**姓名**：姓名"}`。
+
+```bash
+python3 "$SKILL_DIR/scripts/send_cards.py" --manifest manifest.json --dry-run
+# 确认收件人、卡片和样板获批之后
+python3 "$SKILL_DIR/scripts/send_cards.py" --manifest manifest.json --log send_log.ndjson --ids-out sent_ids.json
+python3 "$SKILL_DIR/scripts/verify_cards.py" --ids sent_ids.json --manifest manifest.json --log send_log.ndjson
+```
+
+每个环节使用独立工作目录和新的消息 ID 文件。`--dry-run` 只在本机核对清单与卡片，不代表推送成功。发送或回读失败时停止后续环节，按日志核实已发送、结果未知和未发送三类。不要整批重发，保留原幂等键，只在确认范围后续传。核验覆盖所有预期消息 ID、收件人、核对文本和发送方，缺项或重复都不通过。
+
+## Step 5：组长卡 + 样板闸门 + 批量
+
+```bash
+python3 "$SKILL_DIR/scripts/build_leader_cards.py" --summary summary.json --leaders leaders.json \
+  --out-dir cards --rules-url <RULES_URL>
+```
+
+同样先发一张样板给请求者、批准后批量；manifest key=`att-leader-<止MMDD>-<key>`，expect=考勤组值；send_cards + verify_cards 复用。
+
+## Step 6：管理群总览（两类推送核验通过后）
+
+生成各组总览（达标数/人均，不写总时长、组长与要求标注），先私聊发请求者样板，批准后发「大云屋管理团队」群（chat_id 按群名 `im +chat-search --query 管理团队 --as bot` 运行时解析）：
+
+```bash
+python3 "$SKILL_DIR/scripts/build_overview_card.py" --summary summary.json --leaders leaders.json \
+  --out cards/overview.json --rules-url <RULES_URL>
+lark-cli im +messages-send --as bot --user-id <请求者open_id> --msg-type interactive \
+  --content @cards/overview.json --idempotency-key att-overview-sample-<止MMDD>
+# —— 明确批准后 ——
+lark-cli im +messages-send --as bot --chat-id <管理群CHAT_ID> --msg-type interactive \
+  --content @cards/overview.json --idempotency-key att-overview-<止MMDD>
+```
+
+mget 回读核验：sender 为 bot、未撤回、内容含各组行与全员达标数。
+
+## Step 7：群公告 + 样板闸门（管理群总览核验通过后，最后一步）
+
+固定文案先私聊发请求者文本样板（幂等键 att-announce-sample-<止MMDD>），**获明确批准后**再发两个群。chat_id 运行时按群名解析（bot 须在群内），不写入仓库：
+
+```bash
+lark-cli im +chat-search --query 水群 --as bot --format json   # 取两个群 chat_id
+# 样板
+lark-cli im +messages-send --as bot --user-id <请求者open_id> --idempotency-key att-announce-sample-<止MMDD> \
+  --text $'<at user_id="all"></at> 上周考勤情况已推送给各组组长和26级成员本人，请注意查收；如有疑问请联系组长。'
+# —— 明确批准后 ——
+lark-cli im +messages-send --as bot --chat-id <CHAT_ID> --idempotency-key att-announce-<群key>-<止MMDD> \
+  --text $'<at user_id="all"></at> 上周考勤情况已推送给各组组长和26级成员本人，请注意查收；如有疑问请联系组长。'
+```
+
+mget 核验：sender 为 bot、未撤回、content 含 `@_all`（@所有人 的服务端规范化）。
+
+## Step 8：导出 xlsx（推送完成后的最后一环节）
+
+四个环节全部核验通过后，导出三列汇总表（姓名/组别/时长）并交付请求者：
+
+```bash
+python3 "$SKILL_DIR/scripts/export_xlsx.py" --summary summary.json \
+  --out "${OUT:-$HOME/Downloads}/上周考勤汇总_<起YYYYMMDD>_<止YYYYMMDD>.xlsx"
+```
+
+规格：仅三列「姓名/组别/时长（小时）」；组别用显示名（创想联盟/软件组/硬件组/设计组/算法组）；排序=组别固定顺序 → 组内时长降序；人员范围与当次 summary 一致（已按裁定剔除离职成员）。导出后回读校验行数与表头。
+
+## Step 9：汇报
+
+成功 X/N、失败名单+原因+建议、零工时名单、各组达标 X/Y、回读核验结果、日志路径、群公告结果、导出 xlsx 路径；确认四个环节均按序完成。失败者修复后原键补发。
+
+## 硬规则
+
+- **前置缺一不推**：未重读最新规则、未成功拉取最新自然周数据（API 直取失败且无可用 xlsx），一律不执行。
+- **固定顺序**：成员版 → 组长版 → 管理群总览 → 群公告；不得跳步、并步或未批先发。
+- **四环节各自样板审批**（含群公告文本样板）；改参重走该环节样板。
+- **推送完成后必须导出三列 xlsx（姓名/组别/时长）并交付请求者**，人员范围与当次 summary 一致。
+- 不加导出时点/口径/范围类标注；双倍标每日行（成员）或不标（组长/管理群）。
+- 映射不齐不批量；交叉验证超差不静默；发送串行留痕；schema 必须 "2.0"。
+
+## 脚本与参考
+
+| 文件 | 用途 |
+|---|---|
+| [`scripts/fetch_stats.py`](scripts/fetch_stats.py) | **API 直取（默认）**：统计接口拉每日实际出勤时长 → summary.json |
+| [`scripts/parse_attendance.py`](scripts/parse_attendance.py) | 回退：xlsx 解析+配对算时长+交叉验证门 |
+| [`scripts/build_mapping.py`](scripts/build_mapping.py) | 名册精确匹配，缺失/冲突列出 |
+| [`scripts/build_cards.py`](scripts/build_cards.py) | 成员卡（标准文案） |
+| [`scripts/build_leader_cards.py`](scripts/build_leader_cards.py) | 组长卡（达标/差额） |
+| [`scripts/build_overview_card.py`](scripts/build_overview_card.py) | 管理群各组总览卡（达标/人均） |
+| [`scripts/send_cards.py`](scripts/send_cards.py) | 串行发送+幂等+留痕 |
+| [`scripts/verify_cards.py`](scripts/verify_cards.py) | mget 全量回读核验 |
+| [`scripts/export_xlsx.py`](scripts/export_xlsx.py) | 最后一环节：导出姓名/组别/时长三列 xlsx |
+| [`references/standards.md`](references/standards.md) | 口径权威：窗口/算法/文案/审批/陷阱 |

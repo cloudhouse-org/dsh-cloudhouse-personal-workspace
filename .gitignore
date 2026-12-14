@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+*.tgz
+.local/
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store

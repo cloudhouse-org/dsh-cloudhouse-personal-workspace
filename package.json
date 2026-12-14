@@ -1,0 +1,57 @@
+{
+  "name": "dsh-cloudhouse-personal-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "大云屋工作台提供报销、考勤、知识库和开发文档四类 Skill，在 DeepSeek Harness 侧栏一键打开可编辑的任务草稿。",
+  "type": "module",
+  "main": "./lib/host.js",
+  "exports": {
+    ".": "./lib/host.js",
+    "./client": "./dist/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib/host.js",
+    "dist/client.js",
+    "dist/skills.json",
+    "skills/*/SKILL.md",
+    "skills/*/references/*.md",
+    "skills/*/scripts/*.py",
+    "skills/*/templates/*.xml",
+    "skills/*/templates/*.md",
+    "locale/*.json",
+    "cordis.patch.yml",
+    "icon.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": ["dsh-plugin", "deepseek-harness", "cloudhouse", "skills"],
+  "author": "CloudHouse",
+  "license": "UNLICENSED",
+  "icon": "./icon.png",
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.1.5-rc.2 <0.4.0"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "inject": [] }
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "sync:skills": "node tools/sync-skills.mjs",
+    "test": "npm run build && node --test test/*.test.mjs && python3 -B -m unittest discover -s test -p 'test_*.py'",
+    "test:dsh": "npm run build && node tools/test-dsh.mjs",
+    "release:local": "npm test && node tools/release.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "react": "^18.2.0 || ^19.0.0" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.64.1",
+    "yaml": "^2.8.2"
+  }
+}
