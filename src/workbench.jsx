@@ -1,30 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { categories, findTasks } from './catalog.js'
+import { categories, findTasks, tasks } from './catalog.js'
 import { LaunchError } from './session.js'
 import { Icon } from './icons.jsx'
 import logo from './assets/cloudhouse.svg'
 import art from './assets/tasks.webp'
 import css from './workbench.css'
 
+const primaryCount = tasks.filter(task => task.kind === 'primary').length
+const secondaryCount = tasks.filter(task => task.kind === 'secondary').length
+
 function Navigation({ category, select, help }) {
   return <aside className="chw-rail">
     <div className="chw-brand">
       <img src={logo} alt="" />
-      <div>大云屋<small>CLOUDHOUSE</small></div>
+      <div>
+        <span className="chw-brand-name">大云屋</span>
+        <span className="chw-brand-sub">dsh-cloudhouse</span>
+      </div>
     </div>
     <nav aria-label="工作台导航">
+      <span className="chw-caption">概览</span>
       <button aria-current={!category ? 'page' : undefined} onClick={() => select('')}>
-        <Icon name="home" />工作台
+        <Icon name="home" />
+        <span>工作台</span>
+        <span className="chw-nav-count" aria-hidden="true">{tasks.length}</span>
       </button>
       <span className="chw-caption">功能分类</span>
       {categories.map(item => <button key={item.id} aria-current={category === item.id ? 'page' : undefined}
         onClick={() => select(item.id)}>
-        <Icon name={item.id} />{item.name}
+        <Icon name={item.id} />
+        <span>{item.name}</span>
+        <span className="chw-nav-count" aria-hidden="true">2</span>
       </button>)}
     </nav>
     <div className="chw-footer">
-      <button onClick={help}>使用说明</button>
-      <small>v{__WORKBENCH_VERSION__}</small>
+      <div className="chw-meta-head">插件 v{__WORKBENCH_VERSION__}</div>
+      <div className="chw-meta-list" aria-hidden="true">
+        {categories.map(item => <div key={item.id} className="chw-meta-row" title={'/' + item.skill}>
+          <span>{item.name}</span>
+          <span>2 项</span>
+        </div>)}
+      </div>
+      <button className="chw-help-btn" onClick={help}>使用说明</button>
     </div>
   </aside>
 }
@@ -44,7 +61,7 @@ function Search({ value, update, onEnter }) {
     return () => document.removeEventListener('keydown', handle)
   }, [])
   return <div className="chw-search" role="search">
-    <Icon name="search" />
+    <Icon name="search" size={15} />
     <input aria-label="搜索任务" ref={field} value={value} placeholder="搜索任务" autoComplete="off"
       onChange={e => update(e.target.value)}
       onKeyDown={e => {
@@ -59,27 +76,71 @@ function Search({ value, update, onEnter }) {
         }
       }} />
     {value ? <button aria-label="清空搜索" onClick={() => { update(''); field.current.focus() }}>
-      <Icon name="close" size={16} />
+      <Icon name="close" size={14} />
     </button> : <kbd aria-hidden="true">/</kbd>}
   </div>
 }
 
+function Stats() {
+  return <div className="chw-stats" aria-label="工作台概览">
+    <div className="chw-stat">
+      <span className="chw-mono">功能分类</span>
+      <div className="chw-stat-val">{categories.length}</div>
+      <div className="chw-stat-sub">报销 · 考勤 · 知识库 · 文档</div>
+    </div>
+    <div className="chw-stat">
+      <span className="chw-mono">常用功能</span>
+      <div className="chw-stat-val">{primaryCount}</div>
+      <div className="chw-stat-sub">一键填入任务草稿</div>
+    </div>
+    <div className="chw-stat">
+      <span className="chw-mono">更多任务</span>
+      <div className="chw-stat-val">{secondaryCount}</div>
+      <div className="chw-stat-sub">查重 · 汇总 · 巡检 · 校验</div>
+    </div>
+    <div className="chw-stat">
+      <span className="chw-mono">会话模式</span>
+      <div className="chw-stat-val">草稿</div>
+      <div className="chw-stat-sub">补全后由你确认发送</div>
+    </div>
+  </div>
+}
+
 function Heading({ number, children }) {
-  return <h2><span>{number}</span>{children}</h2>
+  return <div className="chw-sec-head">
+    <span className="chw-num">{number}</span>
+    <h2>{children}</h2>
+  </div>
 }
 
 function TaskButton({ task, card = false, onSelect, busy }) {
-  return <button className={card ? 'chw-card' : 'chw-row'} data-category={task.category}
+  if (card) {
+    return <button className="chw-card" data-category={task.category}
+      aria-label={task.title} aria-describedby={'chw-' + task.id} aria-disabled={busy}
+      onClick={() => onSelect(task)}>
+      <span className="chw-card-text">
+        <span className="chw-task-title">{task.title}</span>
+        <span className="chw-description" id={'chw-' + task.id}>{task.description}</span>
+        <span className="chw-task-cmd">/{task.skill}</span>
+      </span>
+      <span className="chw-art" aria-hidden="true">
+        <span className="chw-arrow"><Icon name="arrow" size={15} /></span>
+      </span>
+    </button>
+  }
+  return <button className="chw-row" data-category={task.category}
     aria-label={task.title} aria-describedby={'chw-' + task.id} aria-disabled={busy}
     onClick={() => onSelect(task)}>
-    {!card && <span className="chw-chip" aria-hidden="true" />}
-    <span className="chw-task-title">{task.title}</span>
-    <span className="chw-description" id={'chw-' + task.id}>{task.description}</span>
-    {card && <>
-      <span className="chw-task-meta">{task.label}</span>
-      <span className="chw-art" aria-hidden="true" />
-    </>}
-    <span className="chw-arrow"><Icon name="arrow" size={17} /></span>
+    <span className="chw-row-main">
+      <span className="chw-row-head">
+        <span className="chw-chip" aria-hidden="true" />
+        <span className="chw-task-title">{task.title}</span>
+        <span className="chw-row-tag">{task.label}</span>
+      </span>
+      <span className="chw-description" id={'chw-' + task.id}>{task.description}</span>
+    </span>
+    <span className="chw-row-cmd">/{task.skill}</span>
+    <span className="chw-arrow"><Icon name="arrow" size={15} /></span>
   </button>
 }
 
@@ -96,10 +157,12 @@ function Template({ task }) {
     }
   }
   return <section className="chw-template">
-    <div>
-      <strong>会话模板</strong>
-      <span role="status">{notice}</span>
-      <button onClick={copy}>复制模板</button>
+    <div className="chw-template-head">
+      <div>
+        <span className="chw-mono">会话模板</span>
+        <span className="chw-template-status" role="status">{notice}</span>
+      </div>
+      <button className="chw-btn chw-btn-ghost" onClick={copy}>复制模板</button>
     </div>
     <textarea readOnly ref={text} aria-label="会话模板" value={task.prompt} spellCheck={false} />
   </section>
@@ -115,8 +178,9 @@ function Dialog({ state, dismiss, decide }) {
   return <dialog ref={dialog} aria-labelledby="chw-dialog-title" onCancel={dismiss}
     onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
     <div className="chw-content">
-      <button className="chw-close" aria-label="关闭" onClick={dismiss}><Icon name="close" /></button>
+      <button className="chw-close" aria-label="关闭" onClick={dismiss}><Icon name="close" size={16} /></button>
       {state.kind === 'help' && <>
+        <span className="chw-eyebrow">使用说明</span>
         <h2 id="chw-dialog-title">使用说明</h2>
         <p>在 DSH 选择工作区，再点任务。工作台会在新会话填入模板，补全后由你发送。按 / 搜索任务，按 Esc 清空搜索。</p>
         <p>每个分类都可以查看和复制模板。你也可以在会话里直接输入以下命令。</p>
@@ -127,6 +191,7 @@ function Dialog({ state, dismiss, decide }) {
         <p>飞书任务需要已授权的 lark-cli。报销提取需要 Python 和 pdftotext，导出考勤表需要 openpyxl。面板本身不会发送消息或读写飞书。</p>
       </>}
       {state.kind === 'conflict' && <>
+        <span className="chw-eyebrow">草稿保护</span>
         <h2 id="chw-dialog-title">有未发送的草稿</h2>
         <p>当前工作区已有文字或附件。{state.pending.canAppend
           ? <>你可以回到原稿，或在末尾追加<span className="chw-nowrap">「{state.task.title}」</span>模板。发送前请核对内容和附件。</>
@@ -134,16 +199,17 @@ function Dialog({ state, dismiss, decide }) {
         {state.pending.canAppend && state.pending.otherCommand &&
           <p><strong>原稿中还有其他斜杠指令，发送后可能同时调用多个技能。</strong></p>}
         <div className="chw-actions">
-          <button onClick={dismiss}>取消</button>
-          <button onClick={() => decide('resume')}>回到原稿</button>
-          {state.pending.canAppend && <button className="chw-solid" onClick={() => decide('append')}>追加模板</button>}
+          <button className="chw-btn chw-btn-ghost" onClick={dismiss}>取消</button>
+          <button className="chw-btn chw-btn-ghost" onClick={() => decide('resume')}>回到原稿</button>
+          {state.pending.canAppend && <button className="chw-btn" onClick={() => decide('append')}>追加模板</button>}
         </div>
       </>}
       {state.kind === 'error' && <>
+        <span className="chw-eyebrow">打开失败</span>
         <h2 id="chw-dialog-title">未能打开任务</h2>
         <p role="alert">{state.message}</p>
         <Template task={state.task} />
-        <div className="chw-actions"><button className="chw-solid" onClick={() => decide()}>重试</button></div>
+        <div className="chw-actions"><button className="chw-btn" onClick={() => decide()}>重试</button></div>
       </>}
     </div>
   </dialog>
@@ -160,6 +226,7 @@ export function Workbench({ scheme, launch }) {
   const results = findTasks(category, query)
   const primary = results.filter(task => task.kind === 'primary')
   const secondary = results.filter(task => task.kind === 'secondary')
+  const isOverview = !current && !query.trim()
   function select(id) {
     setCategory(id)
     setQuery('')
@@ -189,21 +256,24 @@ export function Workbench({ scheme, launch }) {
       <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} />
       <main ref={main} aria-busy={busy}>
         <div className="chw-page">
-          <header>
-            <div>
+          <header className="chw-head">
+            <div className="chw-head-copy">
+              <span className="chw-eyebrow">{current ? `${current.name} · /${current.skill}` : '大云屋 · 插件'}</span>
               <h1>{current?.name ?? '大云屋工作台'}</h1>
               <p>选择任务，在新会话中补全模板后发送。</p>
             </div>
             <Search value={query} update={setQuery}
               onEnter={() => { if (results.length === 1) open(results[0]) }} />
           </header>
+          {isOverview && <Stats />}
           {query.trim() ? <section className="chw-section">
             <Heading number="01">搜索结果</Heading>
             <div aria-live="polite">
-              {results.map(task => <TaskButton key={task.id} task={task} {...action} />)}
-              {!results.length && <div className="chw-empty">
+              {results.length ? <div className="chw-table">
+                {results.map(task => <TaskButton key={task.id} task={task} {...action} />)}
+              </div> : <div className="chw-empty">
                 <strong>没有找到匹配的任务</strong>
-                <button onClick={() => select('')}>查看全部任务</button>
+                <button className="chw-btn chw-btn-ghost" onClick={() => select('')}>查看全部任务</button>
               </div>}
             </div>
           </section> : <>
@@ -216,7 +286,9 @@ export function Workbench({ scheme, launch }) {
             </section>
             <section className="chw-section">
               <Heading number="02">更多任务</Heading>
-              {secondary.map(task => <TaskButton key={task.id} task={task} {...action} />)}
+              <div className="chw-table">
+                {secondary.map(task => <TaskButton key={task.id} task={task} {...action} />)}
+              </div>
             </section>
           </>}
         </div>
