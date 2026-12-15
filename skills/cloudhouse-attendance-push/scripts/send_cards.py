@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import shutil
 import subprocess
 import sys
 import time
@@ -35,14 +36,17 @@ def preflight(manifest):
 
 
 def send(entry):
+    exe = shutil.which("lark-cli") or "lark-cli"
     try:
         result = subprocess.run(
-            ["lark-cli", "im", "+messages-send", "--as", "bot",
+            [exe, "im", "+messages-send", "--as", "bot",
              "--user-id", entry["open_id"], "--msg-type", "interactive",
              "--content", f"@{entry['card']}", "--idempotency-key", entry["key"]],
-            capture_output=True, text=True, timeout=90)
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "发送超时，结果待核对"}
+    except OSError:
+        return {"ok": False, "error": "未找到 lark-cli，请确认已安装并加入 PATH"}
     if result.returncode != 0:
         return {"ok": False, "error": f"lark-cli 退出码 {result.returncode}"}
     try:

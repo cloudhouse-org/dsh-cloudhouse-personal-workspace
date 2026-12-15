@@ -20,32 +20,64 @@
 
 ## 安装
 
+工作台使用同一个插件包（`.tgz`），支持 **macOS 桌面版**、**Windows 桌面版** 与 **DSH Web** 三端。桌面版与 Web 使用各自的插件配置（`desktop` 与 `web` profile），互不冲突。
+
 ### macOS 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后按 ⌘Q 完全退出。
 2. 解压 `大云屋工作台-0.1.0-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
 3. 看到“安装完成”后重新打开应用，从侧栏进入「大云屋工作台」。如果之前取消过固定，可在「更多」中找到它。
 
-也可在解压后的目录运行以下命令。脚本会校验包，把副本存入 DSH 主目录的 `plugin-packages`，再调用应用自带的 CLI。无需另装 Node.js。
+也可在解压后的目录运行以下命令。脚本会校验包，把副本存入 DSH 主目录的 `plugin-packages`，再调用应用自带的 CLI。无需另装 Node.js。如应用不在默认“应用程序”目录，可用 `DSH_APP` 指定路径。
 
 ```sh
 sh ./安装大云屋工作台.command
 ```
 
+### Windows 桌面版
+
+1. 打开一次 DeepSeek Harness，等主界面加载后，**右键系统托盘中的 DeepSeek Harness 图标选择「退出 DeepSeek Harness」**（仅点击窗口右上角 `×` 会最小化到托盘，不会退出应用）。
+2. 完整解压 `大云屋工作台-0.1.0-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
+3. 看到“安装完成”后重新打开 DeepSeek Harness，从侧栏进入「大云屋工作台」。
+
+脚本会自动从注册表和默认安装目录探测内置命令（`resources\runtime\cli\bin\dsh.cmd`），校验包并写入 `%USERPROFILE%\.dsh\plugin-packages` 持久化缓存。无需另装 Node.js。如自定义了安装目录，可先设置环境变量 `DSH_DESKTOP_DIR` 后运行。
+
 ### DSH Web
 
-桌面版和 Web 使用各自的插件配置。仅使用 Web 时，把 `.tgz` 放在固定目录，关闭当前 Web 服务，在包所在目录运行以下命令。保留该文件供包管理器后续使用。
+仅使用 Web（macOS / Linux / Windows）时，先关闭当前 Web 服务，在解压目录运行对应命令（会自动校验包并写入 `plugin-packages` 缓存）：
 
 ```sh
+# macOS / Linux（使用 macOS ZIP 解压目录）
+sh ./安装大云屋工作台.command web
+dsh web
+```
+
+```powershell
+# Windows（使用 Windows ZIP 解压目录，或直接双击 安装大云屋工作台-Web.bat）
+.\安装大云屋工作台-Web.bat
+dsh web
+```
+
+也可直接用原生 `dsh` 命令安装（需将 `.tgz` 保存在不会被删除的固定目录，供包管理器后续使用）：
+
+```sh
+# macOS / Linux
 dsh web --help
 dsh plugin --profile web add "$PWD/dsh-cloudhouse-personal-workspace-0.1.0.tgz"
+dsh web
+```
+
+```powershell
+# Windows PowerShell
+dsh web --help
+dsh plugin --profile web add "$((Get-Location).Path)\dsh-cloudhouse-personal-workspace-0.1.0.tgz"
 dsh web
 ```
 
 ### 依赖
 
 - 使用面板只需可用的 DSH。实际执行会话需要已配置的模型。Web 兼容性测试覆盖 0.1.5-rc.2、0.2.1-rc.2、0.3.0-rc.1。
-- 本地脚本使用 Python 3。PDF 提取使用 Poppler 的 `pdftotext`，考勤表读写使用 `openpyxl`。请确保 DSH 的执行环境能找到它们。
+- 本地脚本使用 Python 3。PDF 提取使用 Poppler 的 `pdftotext`，考勤表读写使用 `openpyxl`。请确保 DSH 的执行环境能找到它们（Windows 可通过 `winget`/`choco` 或 Poppler for Windows 将 `pdftotext.exe` 加入 `PATH`）。
 - 涉及飞书的任务需要已授权的 `lark-cli` 和相应资源权限。按需安装飞书官方的 `lark-shared`、`lark-base`、`lark-doc`、`lark-wiki`、`lark-im` 等配套技能。
 
 ## 使用
@@ -88,7 +120,7 @@ npm test
 npm run release:local
 ```
 
-`release:local` 运行离线测试，在 `release/` 生成本地包和 macOS ZIP。它不会发布到远端，也不会安装到个人 DSH。要运行真实 Web 测试，先准备 Chromium。可用 `DSH_BIN` 指定其他 DSH 可执行文件。
+`release:local` 运行离线测试，在 `release/` 生成本地包以及 `macOS.zip`、`Windows.zip` 两端安装包。它不会发布到远端，也不会安装到个人 DSH。要运行真实 Web 测试，先准备 Chromium。可用 `DSH_BIN` 指定其他 DSH 可执行文件。
 
 ```sh
 npx playwright-core install chromium
@@ -107,12 +139,25 @@ npm run build
 
 ## 卸载
 
-完全退出对应客户端后，在解压目录中选择对应命令。独立安装的技能、工作区与会话保留。
+完全退出对应客户端（macOS 按 ⌘Q；Windows 右键系统托盘退出）后，在解压目录中选择对应方式。独立安装的技能、工作区与会话保留。
 
 ```sh
 # macOS 桌面版
 sh ./安装大云屋工作台.command remove
-# Web
+# macOS / Linux Web
+sh ./安装大云屋工作台.command remove-web
+```
+
+```powershell
+# Windows 桌面版（也可直接双击 卸载大云屋工作台.bat）
+.\卸载大云屋工作台.bat
+# Windows Web
+.\安装大云屋工作台.bat remove-web
+```
+
+也可直接运行原生 CLI 卸载 Web 版：
+
+```sh
 dsh plugin --profile web remove dsh-cloudhouse-personal-workspace
 ```
 

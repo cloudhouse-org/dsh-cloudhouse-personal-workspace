@@ -12,6 +12,7 @@ import concurrent.futures
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -24,8 +25,11 @@ PLACEHOLDER_MARKERS = (
 
 
 def run(args, timeout=90):
+    exe = shutil.which(LARK) or LARK
     try:
-        p = subprocess.run([LARK] + args, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(
+            [exe] + args, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return None, "timeout"
     except OSError:

@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from datetime import date, timedelta
@@ -14,10 +15,15 @@ STATS_PATH = "/open-apis/attendance/v1/user_stats_datas/query"
 
 
 def cli(args):
+    exe = shutil.which("lark-cli") or "lark-cli"
     try:
-        result = subprocess.run(["lark-cli", *args], capture_output=True, text=True, timeout=90)
+        result = subprocess.run(
+            [exe, *args], capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=90)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"lark-cli {args[0]} 超时，请检查服务后重试") from exc
+    except OSError as exc:
+        raise RuntimeError("未找到 lark-cli，请确认已安装并加入 PATH") from exc
     if result.returncode:
         try:
             error = json.loads(result.stderr).get("error", {})

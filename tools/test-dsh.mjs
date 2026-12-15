@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { basename, delimiter, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
@@ -15,30 +15,59 @@ import { tasks, categories } from '../src/catalog.js'
 
 const root = await mkdtemp(join(tmpdir(), 'cloudhouse-dsh-'))
 const output = resolve(process.env.DSH_SCREENSHOTS || '.local/screenshots')
-const executable = process.env.DSH_BIN || 'dsh'
+const isWin = process.platform === 'win32'
+const npmBin = isWin ? 'npm.cmd' : 'npm'
+const executable = process.env.DSH_BIN || (isWin ? 'dsh.cmd' : 'dsh')
 const cwd = join(root, 'project')
 const env = {
   PATH: process.env.PATH,
   HOME: join(root, 'home'),
+  USERPROFILE: join(root, 'home'),
   DSH_HOME: join(root, 'config'),
   DSH_TELEMETRY_DISABLED: '1',
   // Use DSH's in-app directory picker, even on hosts with a native file picker.
   SSH_TTY: join(root, 'terminal'),
   LANG: 'en_US.UTF-8',
   TMPDIR: join(root, 'tmp'),
+  TEMP: join(root, 'tmp'),
+  TMP: join(root, 'tmp'),
+  ...(isWin ? {
+    SYSTEMROOT: process.env.SYSTEMROOT,
+    COMSPEC: process.env.COMSPEC,
+    PATHEXT: process.env.PATHEXT,
+    APPDATA: join(root, 'home', 'AppData', 'Roaming'),
+    LOCALAPPDATA: join(root, 'home', 'AppData', 'Local'),
+  } : {}),
 }
-const args = { cwd, env, timeout: 45000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+const needsShell = isWin && /\.(?:cmd|bat)$/i.test(executable)
+const args = { cwd, env, timeout: 45000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: needsShell }
 const run = (...command) => execFileSync(executable, command, args).trim()
 let host, browser, page
 let step = '安装'
 
+function resolveExecutable(bin) {
+  if (basename(bin) !== bin) return bin
+  const exts = isWin ? ['', ...(process.env.PATHEXT || '.CMD;.EXE;.BAT').split(';')] : ['']
+  for (const dir of (env.PATH || '').split(delimiter)) {
+    for (const ext of exts) {
+      const candidate = join(dir, bin + ext)
+      if (existsSync(candidate)) return candidate
+    }
+  }
+  return null
+}
+
 // A real npm DSH installation exposes its Cordis runtime. Check the model-facing
 // instructions and paths of the installed tarball without ever calling a model.
 async function inspectRegistry() {
-  const bin = executable.includes('/') ? executable :
-    env.PATH.split(delimiter).map(path => join(path, executable)).find(path => existsSync(path))
+  const bin = resolveExecutable(executable)
+  if (!bin) {
+    console.log('未解析到 CLI 路径，继续测试 DSH 前端')
+    return
+  }
   const path = await realpath(bin)
-  if (!path.endsWith('/dsh/lib/bin.js')) {
+  const normalized = path.replaceAll('\\', '/')
+  if (!normalized.endsWith('/dsh/lib/bin.js')) {
     console.log('独立运行时无法直接导入注册表，继续测试 DSH 前端')
     return
   }
@@ -99,7 +128,7 @@ async function inspectRegistry() {
 
 async function serve() {
   host = spawn(executable, ['web', '--no-open', '--host', '127.0.0.1', '--port', '0'], {
-    env, cwd, stdio: ['ignore', 'pipe', 'pipe'],
+    env, cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: needsShell,
   })
   let logs = ''
   for (const stream of [host.stdout, host.stderr]) {
@@ -353,7 +382,7 @@ try {
   await Promise.all([env.HOME, env.DSH_HOME, env.TMPDIR, cwd, output].map(dir => mkdir(dir, { recursive: true })))
   let pkg = process.env.DSH_PACKAGE
   if (!pkg) {
-    const base = execFileSync('npm', ['pack', '--silent', '--ignore-scripts', '--cache', join(root, 'npm'),
+    const base = execFileSync(npmBin, ['pack', '--silent', '--ignore-scripts', '--cache', join(root, 'npm'),
       '--pack-destination', root], { encoding: 'utf8' }).trim()
     pkg = join(root, base)
   }

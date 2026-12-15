@@ -69,7 +69,8 @@ test('DSH patch, host registration, metadata and browser loader agree', async ()
 })
 
 test('standalone skill resources exclude tenant identifiers, local secrets and external code', async () => {
-  const [pkg] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--ignore-scripts', '--json',
+  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  const [pkg] = JSON.parse(execFileSync(npmBin, ['pack', '--dry-run', '--ignore-scripts', '--json',
     '--cache', '.local/npm-cache'], { encoding: 'utf8' }))
   const resources = pkg.files.map(entry => entry.path).filter(path => path.startsWith('skills/'))
   assert.equal(resources.filter(path => path.endsWith('/SKILL.md')).length, categories.length)
@@ -214,4 +215,26 @@ test('missing, pending and blocked states do not navigate or modify drafts', asy
   await assert.rejects(h.open(), /添加一个工作区/)
   assert.equal(h.ctx.opened, 0)
   assert.deepEqual(h.calls, [])
+})
+
+test('multi-platform installer templates cover macOS, Windows desktop and Web targets', async () => {
+  const sh = await readFile('tools/install-desktop.sh', 'utf8')
+  const ps1 = await readFile('tools/install-desktop.ps1', 'utf8')
+  const bat = await readFile('tools/install-desktop.bat', 'utf8')
+  for (const script of [sh, ps1]) {
+    for (const token of ['@PACKAGE_NAME@', '@PACKAGE_FILE@', '@SHA256@']) {
+      assert.ok(script.includes(token), 'Missing token ' + token)
+    }
+    assert.ok(script.includes('--profile'), 'Missing --profile handling')
+    assert.ok(script.includes('plugin-packages'), 'Missing persistent plugin-packages cache')
+    assert.doesNotMatch(script, /\/Users\/[^/]+\//)
+  }
+  assert.ok(sh.includes('DSH_APP') && sh.includes('remove-web'))
+  assert.ok(ps1.includes('DSH_DESKTOP_DIR') && ps1.includes('resources\\runtime\\cli\\bin\\dsh.cmd'))
+  assert.ok(ps1.includes('DeepSeek Harness') && ps1.includes('Uninstall'))
+  assert.ok(bat.includes('@DEFAULT_ACTION@') && bat.includes('@DEFAULT_TARGET@'))
+  assert.ok(bat.includes('install-desktop.ps1') && bat.includes('-ExecutionPolicy Bypass'))
+  if (process.platform !== 'win32') {
+    execFileSync('sh', ['-n', 'tools/install-desktop.sh'])
+  }
 })

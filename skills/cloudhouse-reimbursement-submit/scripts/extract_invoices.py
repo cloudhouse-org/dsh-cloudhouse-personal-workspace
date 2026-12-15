@@ -84,8 +84,9 @@ def extract_zip(path, dest, budget):
 
 
 def pdf_text(path):
+    exe = shutil.which('pdftotext') or 'pdftotext'
     try:
-        r = subprocess.run(['pdftotext', '-layout', str(path), '-'],
+        r = subprocess.run([exe, '-layout', str(path), '-'],
                            capture_output=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return None

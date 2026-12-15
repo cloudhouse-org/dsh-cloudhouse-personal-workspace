@@ -2,6 +2,7 @@
 """按消息 ID 和清单逐条回读卡片。可传发送日志核对收件人与幂等键。"""
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -36,13 +37,16 @@ def expected_by_id(ids, entries, log):
 
 
 def messages(chunk):
+    exe = shutil.which("lark-cli") or "lark-cli"
     try:
         result = subprocess.run(
-            ["lark-cli", "im", "+messages-mget", "--message-ids", ",".join(chunk),
+            [exe, "im", "+messages-mget", "--message-ids", ",".join(chunk),
              "--as", "bot", "--format", "json", "--no-reactions"],
-            capture_output=True, text=True, timeout=90)
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
     except subprocess.TimeoutExpired as exc:
         raise ValueError("回读超时") from exc
+    except OSError as exc:
+        raise ValueError("未找到 lark-cli，请确认已安装并加入 PATH") from exc
     if result.returncode != 0:
         raise ValueError(f"lark-cli 回读失败，退出码 {result.returncode}")
     data = json.loads(result.stdout)

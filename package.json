@@ -42,7 +42,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "sync:skills": "node tools/sync-skills.mjs",
-    "test": "npm run build && node --test test/*.test.mjs && python3 -B -m unittest discover -s test -p 'test_*.py'",
+    "test": "npm run build && node --test test/*.test.mjs && node tools/run-py-tests.mjs",
     "test:dsh": "npm run build && node tools/test-dsh.mjs",
     "release:local": "npm test && node tools/release.mjs",
     "prepack": "npm run build"

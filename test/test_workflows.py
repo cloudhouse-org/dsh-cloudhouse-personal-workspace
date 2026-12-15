@@ -45,8 +45,20 @@ class Isolated(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name).resolve()
-        self.env = {"HOME": str(self.folder), "TMPDIR": str(self.folder), "PATH": str(self.folder),
-                    "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+        self.env = {
+            "HOME": str(self.folder),
+            "USERPROFILE": str(self.folder),
+            "TMPDIR": str(self.folder),
+            "TEMP": str(self.folder),
+            "TMP": str(self.folder),
+            "PATH": str(self.folder),
+            "PYTHONUTF8": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
+        if os.name == "nt":
+            for key in ("SYSTEMROOT", "COMSPEC", "PATHEXT"):
+                if key in os.environ:
+                    self.env[key] = os.environ[key]
         # Only this stub is visible on PATH, even if lark-cli is installed on the host.
         self.stub("lark-cli", """
 import sys, json
@@ -76,13 +88,20 @@ else:
 """)
 
     def stub(self, name, body):
+        if os.name == "nt":
+            script = self.folder / f"_{name}.py"
+            script.write_text(body, encoding="utf-8")
+            wrapper = self.folder / f"{name}.cmd"
+            wrapper.write_text(f'@echo off\r\n"{sys.executable}" -B "%~dp0_{name}.py" %*\r\n', encoding="utf-8")
+            return
         path = self.folder / name
         path.write_text("#!" + sys.executable + "\n" + body, encoding="utf-8")
         path.chmod(0o700)
 
     def run_script(self, script, *args, ok=True):
         proc = subprocess.run([sys.executable, "-B", str(script), *map(str, args)], cwd=self.folder,
-                              capture_output=True, text=True, timeout=20, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=20, env=self.env)
         self.assertEqual(proc.returncode == 0, ok, proc.stdout + proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
         self.assertNotIn("sensitive-error-placeholder", proc.stdout + proc.stderr)
@@ -90,7 +109,7 @@ else:
 
     def calls(self):
         f = self.folder / "calls.ndjson"
-        return [json.loads(row) for row in f.read_text().splitlines()] if f.exists() else []
+        return [json.loads(row) for row in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
 
     def fixtures(self, **values):
         dump(self.folder / "fixtures.json", values)
