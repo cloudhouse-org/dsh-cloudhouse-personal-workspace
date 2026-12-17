@@ -8,6 +8,16 @@ home=${DSH_HOME:-"$HOME/.dsh"}
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 
 cd "$(dirname "$0")"
+case "$(uname -s):$filename" in
+  Linux:*-Linux.tgz) [ "$#" -gt 0 ] || set -- web ;;
+  Darwin:*-macOS.tgz) ;;
+  *) fail '安装包与当前系统不匹配。请下载对应系统的 ZIP。' ;;
+esac
+case "$(uname -m)" in
+  arm64|aarch64) arch=arm64 ;;
+  x86_64|amd64) arch=x64 ;;
+  *) fail '该安装包仅支持 ARM64 和 x64。' ;;
+esac
 action='install'
 target='desktop'
 case "${1:-install}" in
@@ -84,6 +94,11 @@ dir="$profile/node_modules/$name"
 for skill in reimbursement-submit attendance-push wiki-standards dev-readme; do
   [ -f "$dir/skills/cloudhouse-$skill/SKILL.md" ] || fail "缺少技能 cloudhouse-$skill。"
 done
+bundled="$dir/dist/lark/$arch/lark-cli"
+[ -f "$bundled" ] || fail '安装包缺少飞书 CLI，请下载当前系统的完整 ZIP。'
+[ -x "$bundled" ] || chmod u+x "$bundled"
+"$bundled" --version || fail '内置飞书 CLI 无法启动，请检查系统权限。'
+printf '%s\n' '飞书 CLI 已就绪。首次使用请在工作台「环境与账号」中完成授权。'
 if [ "$target" = 'desktop' ]; then
   printf '%s\n' '安装完成。重新打开 DeepSeek Harness，点击侧栏「大云屋工作台」。'
 else

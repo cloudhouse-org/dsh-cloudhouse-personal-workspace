@@ -1,8 +1,8 @@
 # 大云屋工作台 _(dsh-cloudhouse-personal-workspace)_
 
-大云屋工作台提供报销、考勤、知识库和开发文档四类 Skill，在 DeepSeek Harness 侧栏一键打开可编辑的任务草稿。
+在 DeepSeek Harness 侧栏跟进飞书项目、编辑节点和排期，也可打开报销、考勤、知识库和开发文档任务草稿。
 
-**项目状态**　0.1.0 内部试用版。插件自带四个 Skill、脚本、模板和图标。点击任务只填写 DSH 输入框，发送由你决定。
+**[下载 v0.2.0 安装包](https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/tag/v0.2.0)**　按运行 DSH 的操作系统选 ZIP。安装包自带飞书 CLI，首次使用请进入「环境与账号」扫码。GitHub 自动生成的 Source code 是开发源码。
 
 **文档**　[任务与模板](#使用) · [技能来源](https://github.com/cloudhouse-org/cloudhouse-skill) · [DSH 桌面版插件说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md#bundled-command-runtime)
 
@@ -20,12 +20,12 @@
 
 ## 安装
 
-工作台使用同一个插件包（`.tgz`），支持 **macOS 桌面版**、**Windows 桌面版** 与 **DSH Web** 三端。桌面版与 Web 使用各自的插件配置（`desktop` 与 `web` profile），互不冲突。
+每个 ZIP 都含对应系统的 x64 和 ARM64 可执行文件、插件包和安装脚本。升级时按相同步骤重新安装即可。桌面版与 Web 使用各自的插件配置（`desktop` 与 `web` profile），互不冲突。
 
 ### macOS 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后按 ⌘Q 完全退出。
-2. 解压 `大云屋工作台-0.1.0-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
+2. 解压 `cloudhouse-workbench-0.2.0-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
 3. 看到“安装完成”后重新打开应用，从侧栏进入「大云屋工作台」。如果之前取消过固定，可在「更多」中找到它。
 
 也可在解压后的目录运行以下命令。脚本会校验包，把副本存入 DSH 主目录的 `plugin-packages`，再调用应用自带的 CLI。无需另装 Node.js。如应用不在默认“应用程序”目录，可用 `DSH_APP` 指定路径。
@@ -37,50 +37,46 @@ sh ./安装大云屋工作台.command
 ### Windows 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后，**右键系统托盘中的 DeepSeek Harness 图标选择「退出 DeepSeek Harness」**（仅点击窗口右上角 `×` 会最小化到托盘，不会退出应用）。
-2. 完整解压 `大云屋工作台-0.1.0-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
+2. 完整解压 `cloudhouse-workbench-0.2.0-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
 3. 看到“安装完成”后重新打开 DeepSeek Harness，从侧栏进入「大云屋工作台」。
 
 脚本会自动从注册表和默认安装目录探测内置命令（`resources\runtime\cli\bin\dsh.cmd`），校验包并写入 `%USERPROFILE%\.dsh\plugin-packages` 持久化缓存。无需另装 Node.js。如自定义了安装目录，可先设置环境变量 `DSH_DESKTOP_DIR` 后运行。
 
 ### DSH Web
 
-仅使用 Web（macOS / Linux / Windows）时，先关闭当前 Web 服务，在解压目录运行对应命令（会自动校验包并写入 `plugin-packages` 缓存）：
+在运行 Web 服务的电脑上安装 DSH CLI，关闭服务，解压对应系统的 ZIP。在解压目录运行对应的命令，完成后用 `dsh web` 重启。
 
-```sh
-# macOS / Linux（使用 macOS ZIP 解压目录）
-sh ./安装大云屋工作台.command web
-dsh web
-```
+| 系统 | 安装包 | 安装命令 |
+| --- | --- | --- |
+| macOS | `cloudhouse-workbench-0.2.0-macOS.zip` | `sh ./安装大云屋工作台.command web` |
+| Windows | `cloudhouse-workbench-0.2.0-Windows.zip` | `.\安装大云屋工作台-Web.bat` |
+| Linux | `cloudhouse-workbench-0.2.0-Linux-Web.zip` | `sh ./install-web.sh` |
 
-```powershell
-# Windows（使用 Windows ZIP 解压目录，或直接双击 安装大云屋工作台-Web.bat）
-.\安装大云屋工作台-Web.bat
-dsh web
-```
-
-也可直接用原生 `dsh` 命令安装（需将 `.tgz` 保存在不会被删除的固定目录，供包管理器后续使用）：
-
-```sh
-# macOS / Linux
-dsh web --help
-dsh plugin --profile web add "$PWD/dsh-cloudhouse-personal-workspace-0.1.0.tgz"
-dsh web
-```
-
-```powershell
-# Windows PowerShell
-dsh web --help
-dsh plugin --profile web add "$((Get-Location).Path)\dsh-cloudhouse-personal-workspace-0.1.0.tgz"
-dsh web
-```
+Web 版使用服务所在电脑的飞书身份。请使用个人 DSH 实例，避免让其他人通过共享实例操作你的账号。
 
 ### 依赖
 
 - 使用面板只需可用的 DSH。实际执行会话需要已配置的模型。Web 兼容性测试覆盖 0.1.5-rc.2、0.2.1-rc.2、0.3.0-rc.1。
 - 本地脚本使用 Python 3。PDF 提取使用 Poppler 的 `pdftotext`，考勤表读写使用 `openpyxl`。请确保 DSH 的执行环境能找到它们（Windows 可通过 `winget`/`choco` 或 Poppler for Windows 将 `pdftotext.exe` 加入 `PATH`）。
-- 涉及飞书的任务需要已授权的 `lark-cli` 和相应资源权限。按需安装飞书官方的 `lark-shared`、`lark-base`、`lark-doc`、`lark-wiki`、`lark-im` 等配套技能。
+- 安装脚本先校验插件包，安装后执行内置 CLI 的版本检查。「项目管理」和「环境与账号」优先使用兼容的本机 `lark-cli`（1.x，自 1.0.101 起），找不到时自动使用内置版。无需全局安装或修改系统 PATH。
+- 安装包中的飞书任务 Skill 也包含按需调用内置 CLI 的说明。报销、考勤和知识库操作仍需要相应的资源权限与配套技能。项目授权只覆盖项目管理。
 
 ## 使用
+
+### 首次连接飞书
+
+1. 打开「大云屋工作台 → 环境与账号」，确认飞书 CLI 来源和版本。已有可用配置及授权时会直接识别。
+2. 若提示配置应用，点击「扫码配置应用」，用飞书扫码完成配置。再点击「扫码登录」，用自己的账号授权。也可以点「打开飞书授权」在浏览器中完成。
+3. 确认账号、项目数据读取和节点写入授权。授权不足可点击「重新授权」。如果已授权仍无法访问，请让项目表管理员确认表格协作权限。点击「进入项目管理」。
+
+### 项目管理
+
+- **查看**　从「项目进度」「风险聚焦」「全部节点」切换视图。点概览数字直达对应列表，按 `/` 或 `⌘/Ctrl + K` 搜索，也可按状态、优先级、风险和「与我相关」筛选。同时有卡点和逾期的节点在风险列表只计一次。
+- **编辑**　点击节点，选择「编辑节点」。可修改「节点进度人工说明」「节点当前卡点人工说明」、节点状态、优先级、开始时间、预计结束时间和实际结束时间。日期按天填写。卡点解决后可清空说明。自动生成的「节点进度」只读。
+- **新建**　在对应项目下点「新建节点」，输入名称，按需设置排期和说明。点击「创建节点」会在飞书中新增记录并关联所选项目。
+- **同步**　只提交本次改动。保存前重新读取要改的字段，发现内容变化会提示核对。保存后回读飞书并更新页面。若结果待确认，请先刷新核对，避免重复创建。飞书端有变更时点「刷新」立即读取，普通加载可复用 60 秒内的缓存。
+
+### 会话任务
 
 在 DSH 选好工作区，进入工作台，点击「报销」。按下面的格式填写路径和项目名后发送。路径支持单个 PDF、JPG、PNG、ZIP 或目录。相对路径以会话工作区为准。
 
@@ -103,10 +99,13 @@ dsh web
 
 ## 配置与权限
 
-面板运行时本地加载任务模板资源；切换到「项目管理」视图时，插件会通过本机已授权的 `lark-cli`（优先使用 `--as user` 用户身份权限）实时读取大云屋项目管理系统多维表格，用于可视化展示项目与节点进度、卡点及延期风险。其余任务发送后，模型按 Skill 中的流程调用工具。只读、确认和审批步骤均由 Skill 指令引导，仍需保留 DSH 与飞书的权限控制。
+项目管理默认连接大云屋项目管理多维表格。要更换数据源，可在启动 DSH 前设置 `CLOUDHOUSE_PROJECT_BASE_URL` 为同结构的飞书 Base 链接，需包含「项目表」和「项目节点表」。
 
-- **项目管理**　默认读取大云屋项目管理系统多维表格（可通过环境变量 `CLOUDHOUSE_PROJECT_BASE_URL` 覆盖链接），全程使用当前登录的飞书用户权限（`--as user`）。支持项目进度、风险聚焦、全部节点三种视图。点概览数字可清除已有筛选并查看对应记录。按 `/` 或 `⌘/Ctrl + K` 搜索，支持按状态、优先级、风险类型和「与我相关」筛选。风险聚焦中，同一节点即使同时有卡点和逾期也只计一次。若提示未登录或缺少权限，执行 `lark-cli auth login --domain base` 后刷新即可。
-- **报销**　目标表优先用会话中的链接或环境变量 `CLOUDHOUSE_REIMBURSEMENT_URL`。否则按名称查找“项目报销”，无法唯一定位时再补充表链接。申报人从当前飞书登录身份获取。安装包不含固定人员、表格或项目记录 ID。
+项目读写固定使用当前飞书用户身份（`--as user`）。扫码登录请求 `base:table:read`、`base:field:read`、`base:record:read`、`base:record:update`、`base:record:create`。凭据由本机飞书 CLI 管理。没有相应授权时隐藏创建或编辑入口，实际可写范围仍由飞书的表格和字段权限决定。
+
+其余任务只填写 DSH 输入框，发送由你决定。发送后模型按 Skill 流程调用工具。
+
+- **报销**　目标表优先用会话中的链接或环境变量 `CLOUDHOUSE_REIMBURSEMENT_URL`。否则按名称查找“项目报销”，无法唯一定位时再补充表链接。申报人从当前飞书登录身份获取。
 - **考勤**　重新获取规则和上周自然周统计，缺人、缺日期或归属不明时先核对。统计 API 异常时只用当次提供的最新周表。推送与汇总分别执行。
 - **知识库**　页面链接默认只检查这一页。需要下级页面时在会话里明确范围。涉及修改时先列出清单并确认。
 - **开发文档**　仓库路径留空时使用当前工作区。离线检查不验证远程链接的可用性。
@@ -121,7 +120,7 @@ npm test
 npm run release:local
 ```
 
-`release:local` 运行离线测试，在 `release/` 生成本地包以及 `macOS.zip`、`Windows.zip` 两端安装包。它不会发布到远端，也不会安装到个人 DSH。要运行真实 Web 测试，先准备 Chromium。可用 `DSH_BIN` 指定其他 DSH 可执行文件。
+`release:local` 运行离线测试，首次打包时下载并校验 [飞书官方 CLI v1.0.101](https://github.com/larksuite/cli/releases/tag/v1.0.101)，缓存到 `.local/lark-cli/`。在 `release/` 生成 macOS、Windows、Linux Web 三个 ZIP 和 SHA-256 校验清单。普通 `npm pack` 生成的源码包不含 CLI。它不会发布到远端，也不会安装到个人 DSH。要运行真实 Web 测试，先准备 Chromium。可用 `DSH_BIN` 指定其他 DSH 可执行文件。
 
 ```sh
 npx playwright-core install chromium
@@ -145,8 +144,10 @@ npm run build
 ```sh
 # macOS 桌面版
 sh ./安装大云屋工作台.command remove
-# macOS / Linux Web
+# macOS Web
 sh ./安装大云屋工作台.command remove-web
+# Linux Web
+sh ./install-web.sh remove-web
 ```
 
 ```powershell
@@ -177,3 +178,5 @@ CloudHouse 团队 · [技能问题反馈](https://github.com/cloudhouse-org/clou
 ## 许可证
 
 [UNLICENSED](LICENSE) © CloudHouse 团队。保留所有权利。
+
+安装包内附的 [Lark CLI](https://github.com/larksuite/cli) 遵循 MIT 许可证，完整许可文本随插件保存在 `dist/lark/LICENSE`。

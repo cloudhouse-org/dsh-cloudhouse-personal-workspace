@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, writeFile, copyFile, chmod, rm } from 'node:fs/promises'
-import { join, resolve, dirname } from 'node:path'
+import { join, resolve, dirname, basename } from 'node:path'
 
 const pkg = JSON.parse(await readFile('package.json', 'utf8'))
 const dest = resolve('release')
 const folder = '大云屋工作台-' + pkg.version
 const files = join(dest, folder)
-const macArchive = join(dest, folder + '-macOS.zip')
-const winArchive = join(dest, folder + '-Windows.zip')
+const prefix = join(dest, 'cloudhouse-workbench-' + pkg.version)
+const macArchive = prefix + '-macOS.zip'
+const winArchive = prefix + '-Windows.zip'
+const linuxArchive = prefix + '-Linux-Web.zip'
 const isWin = process.platform === 'win32'
 const npmBin = isWin ? 'npm.cmd' : 'npm'
 
@@ -42,23 +44,30 @@ await mkdir(join(files, 'scripts'), { recursive: true })
 const file = execFileSync(npmBin, ['pack', '--silent', '--ignore-scripts',
   '--cache', '.local/npm-cache', '--pack-destination', files], { encoding: 'utf8' }).trim()
 if (file !== pkg.name + '-' + pkg.version + '.tgz') throw new Error('Unexpected package filename')
-const checksum = await hash(join(files, file))
-const baseTokens = {
+const python = findPython()
+const macFile = file.replace('.tgz', '-macOS.tgz')
+const winFile = file.replace('.tgz', '-Windows.tgz')
+const linuxFile = file.replace('.tgz', '-Linux.tgz')
+execFileSync(python.cmd, [...python.prefix, '-B', 'tools/bundle-lark.py',
+  ...[file, macFile, winFile, linuxFile].map(name => join(files, name))], { stdio: 'inherit' })
+const tokens = async archive => ({
   '@PACKAGE_NAME@': pkg.name,
-  '@PACKAGE_FILE@': file,
-  '@SHA256@': checksum,
-}
+  '@PACKAGE_FILE@': archive,
+  '@SHA256@': await hash(join(files, archive)),
+})
 
-const command = join(files, '安装大云屋工作台.command')
-const macInstaller = toLF(renderTemplate(await readFile('tools/install-desktop.sh', 'utf8'), baseTokens))
-await writeFile(command, macInstaller, 'utf8')
-if (!isWin) {
-  await chmod(command, 0o755)
-  execFileSync('sh', ['-n', command])
+const shell = await readFile('tools/install-desktop.sh', 'utf8')
+for (const [target, archive] of [['安装大云屋工作台.command', macFile], ['install-web.sh', linuxFile]]) {
+  const command = join(files, target)
+  await writeFile(command, toLF(renderTemplate(shell, await tokens(archive))), 'utf8')
+  if (!isWin) {
+    await chmod(command, 0o755)
+    execFileSync('sh', ['-n', command])
+  }
 }
 
 const ps1Path = join(files, 'scripts', 'install-desktop.ps1')
-const ps1Content = toCRLF(renderTemplate(await readFile('tools/install-desktop.ps1', 'utf8'), baseTokens))
+const ps1Content = toCRLF(renderTemplate(await readFile('tools/install-desktop.ps1', 'utf8'), await tokens(winFile)))
 // UTF-8 with BOM is required by Windows PowerShell 5.1 to parse non-ASCII literals reliably.
 await writeFile(ps1Path, '\ufeff' + ps1Content, 'utf8')
 
@@ -85,8 +94,6 @@ const guide = (await readFile('README.md', 'utf8'))
   .replace(/\[([^\]]+)\]\((?:skills\/[^)]+|LICENSE)\)/g, '$1')
 await writeFile(join(files, 'README.md'), guide, 'utf8')
 
-const python = findPython()
-
 async function packArchive(targetZip, entries) {
   // A clean archive with an explicit file list prevents stale and local files from
   // being included, even if an earlier release folder is reused.
@@ -108,9 +115,10 @@ async function packArchive(targetZip, entries) {
   }
 }
 
-await packArchive(macArchive, [file, '安装大云屋工作台.command', 'README.md'])
+await packArchive(macArchive, [macFile, '安装大云屋工作台.command', 'README.md'])
+await packArchive(linuxArchive, [linuxFile, 'install-web.sh', 'README.md'])
 await packArchive(winArchive, [
-  file,
+  winFile,
   '安装大云屋工作台.bat',
   '卸载大云屋工作台.bat',
   '安装大云屋工作台-Web.bat',
@@ -119,6 +127,8 @@ await packArchive(winArchive, [
 ])
 
 console.log('安装目录', files)
-console.log('npm SHA-256', checksum)
-console.log('macOS ZIP SHA-256', await hash(macArchive))
-console.log('Windows ZIP SHA-256', await hash(winArchive))
+console.log('源码版插件 SHA-256', await hash(join(files, file)))
+const checksums = await Promise.all([macArchive, winArchive, linuxArchive].map(async path =>
+  await hash(path) + '  ' + basename(path) + '\n'))
+await writeFile(join(dest, 'SHA256SUMS-' + pkg.version + '.txt'), checksums.join(''))
+console.log(checksums.join(''))

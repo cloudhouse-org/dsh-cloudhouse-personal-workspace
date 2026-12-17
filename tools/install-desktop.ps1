@@ -194,6 +194,14 @@ foreach ($skill in @('reimbursement-submit', 'attendance-push', 'wiki-standards'
   }
 }
 
+$Arch = 'x64'
+if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { $Arch = 'arm64' }
+$Bundled = Join-Path $InstalledDir "dist\lark\$Arch\lark-cli.exe"
+if (-not (Test-Path -LiteralPath $Bundled -PathType Leaf)) { Fail '安装包缺少飞书 CLI，请下载完整的 Windows ZIP。' }
+& $Bundled --version
+if ($LASTEXITCODE -ne 0) { Fail '内置飞书 CLI 无法启动，请检查系统权限。' }
+Write-Output '飞书 CLI 已就绪。首次使用请在工作台「环境与账号」中完成授权。'
+
 if ($Target -eq 'desktop') {
   Write-Output '安装完成。重新打开 DeepSeek Harness，点击侧栏「大云屋工作台」。'
 } else {
