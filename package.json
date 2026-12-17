@@ -14,6 +14,7 @@
   },
   "files": [
     "lib/host.js",
+    "lib/projects.js",
     "dist/client.js",
     "dist/skills.json",
     "skills/*/SKILL.md",

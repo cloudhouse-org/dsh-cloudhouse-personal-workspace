@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { categories, findTasks, tasks } from './catalog.js'
 import { LaunchError } from './session.js'
 import { Icon } from './icons.jsx'
+import { Search } from './search.jsx'
+import { ProjectsView } from './projects.jsx'
 import logo from './assets/cloudhouse.svg'
 import art from './assets/tasks.webp'
 import css from './workbench.css'
@@ -21,7 +23,7 @@ async function copyText(text, fallbackInput) {
   }
 }
 
-function Navigation({ category, select, help }) {
+function Navigation({ category, select, help, projectSummary }) {
   return <aside className="chw-rail">
     <div className="chw-brand">
       <span className="chw-brand-mark" aria-hidden="true">
@@ -39,6 +41,13 @@ function Navigation({ category, select, help }) {
         <Icon name="home" size={15} />
         <span className="chw-nav-label">工作台</span>
         <span className="chw-nav-count" aria-hidden="true">{tasks.length}</span>
+      </button>
+      <button className="chw-nav-item" data-view="projects" aria-current={category === 'projects' ? 'page' : undefined} onClick={() => select('projects')}>
+        <Icon name="projects" size={15} />
+        <span className="chw-nav-label">项目管理</span>
+        {projectSummary && (projectSummary.activeBlockedNodes > 0
+          ? <span className="chw-nav-count chw-nav-count-warn" title="当前活跃卡点">{projectSummary.activeBlockedNodes}</span>
+          : <span className="chw-nav-count" aria-hidden="true">{projectSummary.activeProjects}</span>)}
       </button>
 
       <span className="chw-caption">功能分类</span>
@@ -70,52 +79,6 @@ function Navigation({ category, select, help }) {
       </button>
     </div>
   </aside>
-}
-
-function Search({ value, update, onKeyAction, count }) {
-  const field = useRef(null)
-  useEffect(() => {
-    function handle(event) {
-      const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey
-      const isCmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
-      if ((!isSlash && !isCmdK) || event.defaultPrevented || event.isComposing) return
-      if (isSlash && event.target.closest?.('input,textarea,[contenteditable],dialog')) return
-      if (!field.current?.getClientRects().length) return
-      event.preventDefault()
-      field.current.focus()
-      field.current.select()
-    }
-    document.addEventListener('keydown', handle)
-    return () => document.removeEventListener('keydown', handle)
-  }, [])
-
-  return <div className="chw-search" role="search">
-    <Icon name="search" size={15} />
-    <input
-      aria-label="搜索任务"
-      ref={field}
-      value={value}
-      placeholder="搜索任务、关键词或指令"
-      autoComplete="off"
-      onChange={e => update(e.target.value)}
-      onKeyDown={e => {
-        if (e.nativeEvent.isComposing) return
-        if (e.key === 'Escape') {
-          e.stopPropagation()
-          update('')
-          field.current?.blur()
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') {
-          onKeyAction(e)
-        }
-      }}
-    />
-    {value ? <div className="chw-search-end">
-      <span className="chw-search-count" aria-live="polite">{count}</span>
-      <button className="chw-search-clear" aria-label="清空搜索" onClick={() => { update(''); field.current?.focus() }}>
-        <Icon name="close" size={13} />
-      </button>
-    </div> : <kbd className="chw-kbd" aria-hidden="true">/</kbd>}
-  </div>
 }
 
 function QuickTools({ slotIds, onSelect, onCustomize, launchingId, busy }) {
@@ -500,6 +463,7 @@ export function Workbench({ scheme, launch }) {
   const [toast, setToast] = useState('')
   const [skillCopied, setSkillCopied] = useState(false)
   const [quickIds, setQuickIds] = useState(DEFAULT_QUICK_IDS)
+  const [projectSummary, setProjectSummary] = useState(null)
 
   const lock = useRef(false)
   const main = useRef(null)
@@ -538,6 +502,13 @@ export function Workbench({ scheme, launch }) {
 
   function togglePreview(task) {
     setPreviewId(prev => prev === task.id ? '' : task.id)
+  }
+
+  async function copyMessage(text, message) {
+    const res = await copyText(text)
+    const feedback = res.ok ? message : res.message
+    showToast(feedback)
+    return feedback
   }
 
   async function copySkill(skill) {
@@ -597,10 +568,13 @@ export function Workbench({ scheme, launch }) {
   return <div className="chw" data-scheme={scheme} lang="zh-CN" style={{ '--chw-art': 'url(' + art + ')' }}>
     <style>{css}</style>
     <div className="chw-layout">
-      <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} />
+      <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} />
 
       <main ref={main} aria-busy={busy}>
-        <div className="chw-page">
+        {category === 'projects' ? <ProjectsView
+          onCopy={copyMessage}
+          onSummaryChange={setProjectSummary}
+        /> : <div className="chw-page">
           <header className="chw-head">
             <div className="chw-head-copy">
               {current && <button
@@ -708,7 +682,7 @@ export function Workbench({ scheme, launch }) {
               </div>
             </section>
           </>}
-        </div>
+        </div>}
       </main>
     </div>
 

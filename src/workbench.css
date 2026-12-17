@@ -159,6 +159,15 @@
   margin-left: auto; font-family: var(--font-mono); font-size: 11px;
   font-variant-numeric: tabular-nums; opacity: .68;
 }
+.chw .chw-nav-count-warn {
+  padding: 0 6px; border-radius: var(--r-pill); opacity: 1;
+  background: var(--warn-bg); color: var(--warn-fg); font-weight: 600;
+}
+.chw .chw-nav-item[aria-current="page"] .chw-nav-count-warn {
+  background: rgba(251, 191, 36, 0.25); color: #fde68a;
+}
+
+.chw[data-scheme="dark"] .chw-nav-item[aria-current="page"] .chw-nav-count-warn { color: #874507; }
 
 .chw .chw-footer {
   margin-top: auto; padding: 14px 4px 0;
@@ -706,6 +715,7 @@
 }
 .chw .chw-content .chw-template { margin-top: 14px; }
 .chw .chw-actions { display: flex; margin-top: 20px; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.chw a.chw-btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* ---------- 响应式容器查询 ---------- */
 @container workbench (max-width: 1020px) {

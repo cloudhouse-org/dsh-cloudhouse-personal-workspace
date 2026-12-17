@@ -79,9 +79,11 @@ test('standalone skill resources exclude tenant identifiers, local secrets and e
     const data = await readFile(path, 'utf8')
     assert.doesNotMatch(data, /\b(?:ou_|oc_)[a-z0-9]{20,}|\b(?:tbl|fld|rec)[a-zA-Z0-9]{8,}\b|\/Users\/[^/]+\//)
   }
+  assert.ok(pkg.files.some(({ path }) => path === 'lib/projects.js'))
   assert.ok(pkg.files.every(({ path }) => !/(?:team\.json|\.env|\.DS_Store|node_modules|\.local|^test\/|\.pyc$)/.test(path)))
   const browser = await readFile('dist/client.js', 'utf8')
-  assert.doesNotMatch(browser, /\bfetch\(|postMessage\(|localStorage|\.submit\(|\.sendMessage\(/)
+  assert.doesNotMatch(browser, /postMessage\(|localStorage|\.submit\(|\.sendMessage\(/)
+  assert.match(browser, /\/api\/cloudhouse\/projects/)
 })
 
 function harness(mode = 'modern') {

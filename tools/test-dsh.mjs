@@ -11,6 +11,7 @@ import { basename, delimiter, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
+import { inspectProjects } from './test-projects-ui.mjs'
 import { tasks, categories } from '../src/catalog.js'
 
 const root = await mkdtemp(join(tmpdir(), 'cloudhouse-dsh-'))
@@ -167,7 +168,7 @@ async function enter() {
     await button('报销').click()
     await page.getByText('未能打开任务', { exact: true }).waitFor()
     assert.equal(await page.locator('.chw dialog textarea').inputValue(), tasks[0].prompt)
-    await button('关闭').click()
+    await page.locator('.chw dialog .chw-close').click()
     await button('添加工作区').click()
     await page.getByText('主目录', { exact: true }).first().waitFor()
     await button('打开').click()
@@ -257,13 +258,13 @@ async function inspectControls() {
   for (const category of categories) {
     await button(category.name).click()
     const matches = tasks.filter(task => task.category === category.id)
-    assert.equal(await page.locator('.chw main button[data-category]').count(), 2)
+    assert.equal(await page.locator('.chw main :is(.chw-card-trigger, .chw-row-trigger)').count(), 2)
     for (const task of matches) assert.ok(await button(task.title).isVisible())
     assert.equal(await page.locator('.chw textarea').inputValue(), matches[0].prompt)
     if (category.id === 'finance') {
       await capture('category')
       await button('复制模板').click()
-      await page.getByText('已复制', { exact: true }).waitFor()
+      await page.locator('.chw-template-status').filter({ hasText: /^已复制$/ }).waitFor()
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), matches[0].prompt)
     }
   }
@@ -277,7 +278,7 @@ async function inspectControls() {
   const search = page.getByRole('textbox', { name: '搜索任务' })
   assert.ok(await search.evaluate(el => document.activeElement === el))
   await search.fill('不存在的功能')
-  await page.getByText('没有找到匹配的任务').waitFor()
+  await page.getByText('没有找到与「不存在的功能」匹配的任务').waitFor()
   await search.press('Escape')
   assert.equal(await search.inputValue(), '')
   await search.fill('ＷｉＫｉ')
@@ -415,6 +416,8 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 })
   await enter()
   await inspectLayout()
+  step = '项目管理'
+  await inspectProjects({ page, capture, pause, button })
   await inspectControls()
   await inspectLaunch()
   assert.deepEqual(errors, [])
