@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
+import { NodeEditor } from './node-editor.jsx'
 import { Search } from './search.jsx'
 import css from './projects.css'
 
@@ -49,7 +50,7 @@ function buildNodeSummaryText(node) {
     `状态：${node.status}${node.priority ? ` · ${node.priority}` : ''}`,
     `负责人：${node.lead?.name || '未指派'}${node.members?.length ? `（成员：${node.members.map(m => m.name).join('、')}）` : ''}`,
   ]
-  if (node.startDate || node.dueDate) {
+  if (node.startDate || node.dueDate || node.actualEndDate) {
     lines.push(`排期：${node.startDate || '未设'} ~ ${node.dueDate || '未设'}${node.actualEndDate ? `（实际完成：${node.actualEndDate}）` : ''}`)
   }
   if (node.blocker) lines.push(`当前卡点：${node.blocker}`)
@@ -65,9 +66,9 @@ function matchesSearch(haystackParts, words) {
   return words.every(word => hay.includes(word))
 }
 
-function NodeDetailDialog({ node, today, onClose, onCopy }) {
+function NodeDetailDialog({ node, today, onClose, onCopy, onEdit, notice }) {
   const dialog = useRef(null)
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState(notice)
   React.useLayoutEffect(() => {
     const el = dialog.current
     if (!el) return
@@ -156,10 +157,11 @@ function NodeDetailDialog({ node, today, onClose, onCopy }) {
           <Icon name="external" size={13} />
           <span>打开节点文档</span>
         </a>}
-        <button className="chw-btn" onClick={async () => setFeedback(await onCopy(buildNodeSummaryText(node), '已复制节点进展摘要'))}>
+        <button className="chw-btn chw-btn-ghost" onClick={async () => setFeedback(await onCopy(buildNodeSummaryText(node), '已复制节点进展摘要'))}>
           <Icon name="copy" size={13} />
           <span>复制进展摘要</span>
         </button>
+        {onEdit && <button className="chw-btn" onClick={onEdit}><Icon name="edit" size={14} />编辑节点</button>}
       </div>
     </div>
   </dialog>
@@ -211,7 +213,7 @@ function NodeList({ nodes, today, onSelect, showProject = false }) {
   </div>
 }
 
-function ProjectCard({ project, nodes, today, expanded, onToggle, onSelectNode, foldDone }) {
+function ProjectCard({ project, nodes, today, expanded, onToggle, onSelectNode, foldDone, onCreate }) {
   const [showDone, setShowDone] = useState(false)
   const pending = nodes.filter(n => n.status !== '已结束')
   const hidden = foldDone && pending.length ? nodes.length - pending.length : 0
@@ -237,6 +239,9 @@ function ProjectCard({ project, nodes, today, expanded, onToggle, onSelectNode, 
           {project.doc?.url && <a href={project.doc.url} target="_blank" rel="noreferrer">
             项目文档<Icon name="external" size={13} />
           </a>}
+          {onCreate && <button className="chw-pm-add" aria-label={'为' + project.name + '新建节点'} onClick={() => onCreate(project)}>
+            <Icon name="plus" size={14} />新建节点
+          </button>}
         </div>
       </div>
       <div className="chw-pm-progress">
@@ -316,7 +321,7 @@ function matchesStatus(item, status) {
   return item.status === status
 }
 
-export function ProjectsView({ onCopy, onSummaryChange }) {
+export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -328,9 +333,12 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
   const [onlyMine, setOnlyMine] = useState(false)
   const [risk, setRisk] = useState('all')
   const [expandedIds, setExpandedIds] = useState({})
+  const [editor, setEditor] = useState(null)
+  const [denied, setDenied] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
+  const [notice, setNotice] = useState('')
   const selectedNode = selectedId && data?.nodes.find(n => n.id === selectedId)
-  const selectNode = node => setSelectedId(node.id)
+  const selectNode = node => { setNotice(''); setSelectedId(node.id) }
 
   const abortRef = useRef(null)
   const toolbar = useRef(null)
@@ -373,6 +381,7 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
       if (!payload.viewer?.openId) setOnlyMine(false)
       setSelectedId(id => id && payload.nodes.some(node => node.id === id) ? id : null)
       setData(payload)
+      setDenied(false)
       onSummaryChange?.(payload.summary)
     } catch (err) {
       if (err?.name === 'AbortError') return
@@ -418,6 +427,15 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
   }), [data, onlyMine, priorityFilter, risk, statusFilter, words])
 
   const summary = data?.summary
+  const canUpdate = data?.viewer?.canUpdate && !denied && !loading && !error
+  const canCreate = data?.viewer?.canCreate && !denied && !loading && !error
+  function saved({ data: result, id }, creating) {
+    setData(result)
+    onSummaryChange?.(result.summary)
+    setEditor(null)
+    setSelectedId(id)
+    setNotice(creating ? '已在飞书创建节点' : '已保存至飞书')
+  }
   const counts = { projects: filteredProjects.length, blockers: risks.length, nodes: filteredNodes.length }
   const hasRecords = summary && {
     projects: summary.totalProjects > 0,
@@ -467,6 +485,7 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
       <div className="chw-pm-sync">
         <Icon name="user" size={14} />{data?.viewer?.name || '飞书用户'}
         {data?.fetchedAt && <span>更新于 {formatSyncTime(data.fetchedAt)}</span>}
+        {data && !loading && !canUpdate && !canCreate && <button className="chw-pm-readonly" onClick={onAccount}>只读 · 检查权限</button>}
       </div>
       <div className="chw-pm-actions">
         {data?.meta?.baseUrl && <a className="chw-btn chw-btn-ghost" href={data.meta.baseUrl} target="_blank" rel="noreferrer">
@@ -488,9 +507,7 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
       {data && <p>刷新失败，仍显示上次获取的数据。</p>}
       {error.hint && <p>{error.hint}</p>}
       <div className="chw-pm-error-actions">
-        {(error.code === 'auth_required' || error.code === 'permission_denied') && <button
-          className="chw-btn chw-btn-ghost" onClick={() => onCopy('lark-cli auth login --domain base', '已复制飞书登录命令')}
-        ><Icon name="copy" size={13} />复制登录命令</button>}
+        <button className="chw-btn chw-btn-ghost" onClick={onAccount}><Icon name="user" size={14} />检查环境与账号</button>
         <button className="chw-btn" onClick={() => loadData(true)}><Icon name="refresh" size={13} />重试</button>
       </div>
     </section>}
@@ -548,6 +565,7 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
           foldDone={statusFilter === 'active' && !words.length && risk === 'all' && priorityFilter === 'all'}
           onToggle={() => setExpandedIds({ ...expandedIds, [item.project.id]: !isOpen(item, index) })}
           onSelectNode={selectNode}
+          onCreate={canCreate ? project => setEditor({ project }) : null}
         />)}
         {tab === 'nodes' && <NodeList nodes={filteredNodes} today={data.today} showProject onSelect={selectNode} />}
         {tab === 'blockers' && risks.map(node => <article className="chw-pm-risk" key={node.id}>
@@ -563,6 +581,12 @@ export function ProjectsView({ onCopy, onSummaryChange }) {
       </section>}
     </>}
 
-    {selectedNode && <NodeDetailDialog node={selectedNode} today={data?.today} onClose={() => setSelectedId(null)} onCopy={onCopy} />}
+    {editor ? <NodeEditor {...editor} viewer={data.viewer} tableId={data.meta.nodesTableId}
+      onClose={() => setEditor(null)} onSaved={saved}
+      onRefresh={() => { setEditor(null); setSelectedId(null); loadData(true) }}
+      onDenied={() => setDenied(true)} />
+      : selectedNode && <NodeDetailDialog node={selectedNode} today={data.today}
+        onClose={() => setSelectedId(null)} onCopy={onCopy} notice={notice}
+        onEdit={canUpdate ? () => { setNotice(''); setEditor({ node: selectedNode }) } : null} />}
   </div>
 }

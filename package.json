@@ -1,8 +1,8 @@
 {
   "name": "dsh-cloudhouse-personal-workspace",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "大云屋工作台提供报销、考勤、知识库和开发文档四类 Skill，在 DeepSeek Harness 侧栏一键打开可编辑的任务草稿。",
+  "description": "在 DeepSeek Harness 中查看和编辑飞书项目节点，启动报销、考勤、知识库及开发文档任务。",
   "type": "module",
   "main": "./lib/host.js",
   "exports": {
@@ -15,6 +15,9 @@
   "files": [
     "lib/host.js",
     "lib/projects.js",
+    "lib/account.js",
+    "lib/node-writes.js",
+    "lib/lark-runtime.js",
     "dist/client.js",
     "dist/skills.json",
     "skills/*/SKILL.md",
@@ -28,7 +31,12 @@
     "README.md",
     "LICENSE"
   ],
-  "keywords": ["dsh-plugin", "deepseek-harness", "cloudhouse", "skills"],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "cloudhouse",
+    "skills"
+  ],
   "author": "CloudHouse",
   "license": "UNLICENSED",
   "icon": "./icon.png",
@@ -37,8 +45,13 @@
     "dsh": ">=0.1.5-rc.2 <0.4.0"
   },
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
-    "client": { "platform": "web", "inject": [] }
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
   },
   "scripts": {
     "build": "node tools/build.mjs",
@@ -48,8 +61,14 @@
     "release:local": "npm test && node tools/release.mjs",
     "prepack": "npm run build"
   },
-  "peerDependencies": { "react": "^18.2.0 || ^19.0.0" },
-  "peerDependenciesMeta": { "react": { "optional": true } },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "esbuild": "0.25.12",
     "playwright-core": "1.64.1",

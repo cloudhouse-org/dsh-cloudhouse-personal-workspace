@@ -274,3 +274,71 @@
   .chw .chw-pm-actions .chw-btn { padding-inline: 6px; }
   .chw .chw-pm-metric small { display: none; }
 }
+
+/* Node editor */
+.chw .chw-pm-meta .chw-pm-add, .chw .chw-pm-readonly {
+  position: relative; gap: 3px; color: var(--blue); font-weight: 550; min-height: 24px;
+}
+.chw .chw-pm-add:hover, .chw .chw-pm-readonly:hover { text-decoration: underline; }
+.chw .chw-pm .chw-btn:disabled { opacity: .5; cursor: default; }
+.chw .chw-pm .chw-btn:disabled svg { animation: none; }
+.chw .chw-editor { width: min(620px, 94vw); }
+.chw .chw-edit-project {
+  display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; padding-right: 34px;
+}
+.chw .chw-editor fieldset { display: grid; gap: 15px; margin: 18px 0 0; border: 0; padding: 0; min-width: 0; }
+.chw .chw-edit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.chw .chw-edit-dates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chw .chw-editor label {
+  display: grid; gap: 6px; color: var(--text-secondary); font-size: 12.5px; font-weight: 550; min-width: 0;
+}
+.chw .chw-editor :is(select, input, textarea) {
+  font: 400 13.5px/1.5 var(--font-sans); width: 100%; min-width: 0; user-select: text;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--soft); color: var(--ink);
+}
+.chw .chw-editor :is(input, select) { height: 38px; }
+.chw .chw-editor textarea { resize: vertical; min-height: 65px; }
+.chw .chw-editor :is(select, input, textarea):focus {
+  outline: none; border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 3px var(--tint);
+}
+.chw .chw-editor [role=alert] { padding: 9px 12px; color: var(--red); background: var(--err-bg); border-radius: 8px; font-size: 13px; }
+.chw .chw-editor fieldset + [role=alert] { margin-top: 12px; }
+.chw .chw-edit-caption { margin-right: auto; }
+@media (max-width: 540px) {
+  .chw .chw-edit-dates { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .chw .chw-edit-dates label { grid-template-columns: 1fr 1.45fr; align-items: center; }
+  .chw .chw-edit-caption { width: 100%; }
+}
+
+/* Environment and account */
+.chw .chw-account { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.chw .chw-account-hero, .chw .chw-account-checks {
+  min-width: 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--rule); padding: 24px;
+}
+.chw .chw-account-hero {
+  background: radial-gradient(ellipse at 100% 0, var(--tint), transparent 68%), var(--surface);
+  align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 22px;
+}
+.chw .chw-account-copy { min-width: 0; flex: 1 1 200px; }
+.chw .chw-account-icon { display: inline-grid; place-items: center; border-radius: 12px; width: 42px; height: 42px; color: var(--blue); background: var(--tint); }
+.chw .chw-account h2 { font-size: 21px; font-weight: 620; margin: 16px 0 6px; }
+.chw .chw-account p { max-width: 35em; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
+.chw .chw-account p[role=alert] { color: var(--red); margin-top: 8px; }
+.chw .chw-account-actions { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.chw .chw-account-checks { padding-block: 8px; }
+.chw .chw-account-check { display: flex; align-items: center; gap: 9px; padding-block: 17px; color: var(--muted); font-size: 13px; }
+.chw .chw-account-check > span { flex: none; }
+.chw .chw-account-check + .chw-account-check { border-top: 1px solid var(--rule); }
+.chw .chw-account-check strong { display: flex; align-items: center; gap: 5px; margin-left: auto; font-weight: 530; color: var(--ink); text-align: right; }
+.chw .chw-account-check strong svg { color: var(--green); }
+.chw .chw-account-qr { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 12px; margin-inline: auto; }
+.chw .chw-account-qr img { border-radius: 12px; border: 1px solid var(--rule); background: white; }
+@container projects (max-width: 735px) {
+  .chw .chw-account { grid-template-columns: minmax(0, 1fr); }
+  .chw .chw-account-checks { padding-inline: 16px; }
+  .chw .chw-account-hero { padding: 18px; }
+}
+@container projects (max-width: 360px) {
+  .chw .chw-account-check > svg { display: none; }
+  .chw .chw-account-check { font-size: 12px; }
+}

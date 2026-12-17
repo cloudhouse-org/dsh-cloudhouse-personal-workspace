@@ -14,11 +14,25 @@ export async function inspectProjects({ page, capture, pause, button }) {
   const path = '**/api/cloudhouse/projects*'
   const requests = []
   let json = fixture
+  const writes = []
   await page.route(path, route => {
+    if (route.request().method() === 'POST') {
+      const input = route.request().postDataJSON()
+      writes.push(input)
+      const result = structuredClone(fixture)
+      const node = result.nodes[0]
+      Object.assign(node, input.changes)
+      if (input.action === 'create') node.name = input.name
+      return route.fulfill({ json: { ok: true, id: node.id, data: result } })
+    }
     requests.push(new URL(route.request().url()).search)
     return route.fulfill({ json })
   })
-  await button('项目管理').click()
+  await button('环境与账号').click()
+  await button('进入项目管理').waitFor()
+  await page.mouse.move(1, 1)
+  await capture('account', app)
+  await button('进入项目管理').click()
   await cards.first().waitFor()
   await page.mouse.move(1, 1)
   await capture('projects', app)
@@ -86,7 +100,7 @@ export async function inspectProjects({ page, capture, pause, button }) {
   assert.equal(await cards.count(), 5)
   json = { ok: false, code: 'permission_denied', message: '当前账号没有项目访问权限。' }
   await button('重试').click()
-  await button('复制登录命令').waitFor()
+  await button('检查环境与账号').waitFor()
   assert.equal(await cards.count(), 0)
   await capture('projects-permission', app)
   json = normalizeProjectData({})
@@ -98,6 +112,29 @@ export async function inspectProjects({ page, capture, pause, button }) {
   await button('刷新').click()
   await cards.first().waitFor()
   assert.deepEqual(requests, ['', '?refresh=1', '?refresh=1', '?refresh=1', '?refresh=1'])
+  await nodes.first().click()
+  await button('编辑节点').click()
+  await dialog.getByLabel('节点进度人工说明').fill('已完成导航调整，等待设计复核。')
+  await dialog.getByLabel('预计结束时间').fill('2026-12-24')
+  await capture('projects-edit', app)
+  await button('保存更改').click()
+  await button('编辑节点').waitFor()
+  await dialog.getByText('已保存至飞书').waitFor()
+  assert.deepEqual(writes[0].changes, { dueDate: '2026-12-24', manualProgress: '已完成导航调整，等待设计复核。' })
+  await page.keyboard.press('Escape')
+  await cards.first().getByRole('button', { name: /新建节点/ }).click()
+  await dialog.getByLabel('节点名称').fill('移动端验收')
+  await dialog.getByLabel('开始时间').fill('2026-12-23')
+  await dialog.getByLabel('预计结束时间').fill('2026-12-22')
+  assert.ok(await button('创建节点').isDisabled())
+  await dialog.getByLabel('预计结束时间').fill('2026-12-25')
+  await capture('projects-create', app)
+  await button('创建节点').click()
+  await dialog.getByText('移动端验收', { exact: true }).waitFor()
+  await dialog.getByText('已在飞书创建节点').waitFor()
+  assert.equal(writes[1].projectId, 'p0')
+  await page.keyboard.press('Escape')
+  await button('刷新').click()
   await app.locator('.chw-toast').waitFor({ state: 'hidden' })
   await page.mouse.move(1, 1)
   await page.emulateMedia({ colorScheme: 'dark' })

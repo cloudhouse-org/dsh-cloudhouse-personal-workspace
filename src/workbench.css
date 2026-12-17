@@ -782,3 +782,11 @@
     animation: none !important;
   }
 }
+
+.chw .chw-account-invite {
+  gap: 8px; width: 100%; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; font-size: 13px;
+  color: var(--accent); background: var(--accent-soft);
+}
+.chw[data-scheme="dark"] .chw-account-invite { color: #abc2ff; }
+.chw .chw-account-invite span:last-of-type { margin-left: auto; flex: none; font-weight: 550; }
+.chw .chw-account-invite:hover { box-shadow: inset 0 0 0 1px currentColor; }

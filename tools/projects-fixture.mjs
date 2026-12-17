@@ -23,8 +23,8 @@ export function projectsFixture() {
     [4, '场地申请', 4, '12-30', '', '', '未开始'], [5, '活动复盘', 1, '', '历史说明'],
   ]
   return normalizeProjectData({
-    now: new Date(2026, 11, 17, 14, 36), viewer: { openId: people[0].id, name: people[0].name },
-    meta: { baseUrl: 'https://example.invalid/base' },
+    now: new Date(2026, 11, 17, 14, 36), viewer: { openId: people[0].id, name: people[0].name, canCreate: true, canUpdate: true },
+    meta: { nodesTableId: 'tblFixture', baseUrl: 'https://example.invalid/base' },
     projectRecords: projects.map(([name, ...groups], i) => ({
       record_id: 'p' + i, 项目名称: name, 参与组别: groups, 项目实际负责人: [people[i % people.length]],
       项目状态: i === 5 ? '已结束' : i === 4 ? '已立项（未开始）' : '进行中',

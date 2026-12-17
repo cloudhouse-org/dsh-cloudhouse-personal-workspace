@@ -3,6 +3,8 @@ import { categories, findTasks, tasks } from './catalog.js'
 import { LaunchError } from './session.js'
 import { Icon } from './icons.jsx'
 import { Search } from './search.jsx'
+import { AccountView } from './account.jsx'
+import { request } from './project-api.js'
 import { ProjectsView } from './projects.jsx'
 import logo from './assets/cloudhouse.svg'
 import art from './assets/tasks.webp'
@@ -23,7 +25,7 @@ async function copyText(text, fallbackInput) {
   }
 }
 
-function Navigation({ category, select, help, projectSummary }) {
+function Navigation({ category, select, help, projectSummary, account }) {
   return <aside className="chw-rail">
     <div className="chw-brand">
       <span className="chw-brand-mark" aria-hidden="true">
@@ -62,16 +64,21 @@ function Navigation({ category, select, help, projectSummary }) {
         <span className="chw-nav-label">{item.name}</span>
         <span className="chw-nav-count" aria-hidden="true">2</span>
       </button>)}
+      <button className="chw-nav-item" aria-current={category === 'account' ? 'page' : undefined} onClick={() => select('account')}>
+        <Icon name="user" size={15} />
+        <span className="chw-nav-label">环境与账号</span>
+        {account && account !== 'connected' && <span className="chw-nav-count chw-nav-count-warn" aria-hidden="true">待连接</span>}
+      </button>
     </nav>
 
     <div className="chw-footer">
       <div className="chw-meta-head">
         <span>插件 v{__WORKBENCH_VERSION__}</span>
-        <span className="chw-meta-pill">草稿模式</span>
+        <span className="chw-meta-pill">{category === 'projects' || category === 'account' ? '飞书' : '草稿模式'}</span>
       </div>
       <div className="chw-draft-note">
         <Icon name="shield" size={13} />
-        <span>填入草稿，发送前确认</span>
+        <span>{category === 'projects' ? '保存节点后同步至飞书' : category === 'account' ? '使用本人飞书权限' : '填入草稿，发送前确认'}</span>
       </div>
       <button className="chw-help-btn" onClick={help}>
         <Icon name="help" size={14} />
@@ -413,7 +420,7 @@ function Dialog({ state, dismiss, decide, onCopied, slotIds, onUpdateQuickIds })
         </div>)}</dl>
 
         <p>报销支持 PDF、图片、ZIP 和文件夹。提交前会核对项目、金额和重复记录。只想核对发票或导出工时，请选择「发票查重」或「考勤汇总」。</p>
-        <p>飞书任务需要已授权的 lark-cli。报销提取需要 Python 和 pdftotext，导出考勤表需要 openpyxl。面板本身不会发送消息或读写飞书。</p>
+        <p>请在「环境与账号」连接飞书。项目管理会读取项目，点击保存或创建节点后同步至飞书。报销提取需要 Python 和 pdftotext，导出考勤表需要 openpyxl。</p>
       </>}
 
       {state.kind === 'conflict' && <>
@@ -464,6 +471,12 @@ export function Workbench({ scheme, launch }) {
   const [skillCopied, setSkillCopied] = useState(false)
   const [quickIds, setQuickIds] = useState(DEFAULT_QUICK_IDS)
   const [projectSummary, setProjectSummary] = useState(null)
+  const [account, setAccount] = useState(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    request('account', null, controller.signal).then(result => setAccount(result.state)).catch(() => {})
+    return () => controller.abort()
+  }, [])
 
   const lock = useRef(false)
   const main = useRef(null)
@@ -568,10 +581,12 @@ export function Workbench({ scheme, launch }) {
   return <div className="chw" data-scheme={scheme} lang="zh-CN" style={{ '--chw-art': 'url(' + art + ')' }}>
     <style>{css}</style>
     <div className="chw-layout">
-      <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} />
+      <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} account={account} />
 
       <main ref={main} aria-busy={busy}>
-        {category === 'projects' ? <ProjectsView
+        {category === 'account' ? <AccountView onStatus={setAccount} openProjects={() => select('projects')} />
+          : category === 'projects' ? <ProjectsView
+          onAccount={() => select('account')}
           onCopy={copyMessage}
           onSummaryChange={setProjectSummary}
         /> : <div className="chw-page">
@@ -597,6 +612,9 @@ export function Workbench({ scheme, launch }) {
             />
           </header>
 
+          {isOverview && account && account !== 'connected' && <button className="chw-account-invite" onClick={() => select('account')}>
+            <Icon name="user" size={15} /><span>连接飞书，启用项目管理</span><span>去设置</span><Icon name="arrow" size={14} />
+          </button>}
           {isOverview && <QuickTools
             slotIds={quickIds}
             onSelect={open}

@@ -166,7 +166,7 @@ test('createProjectLoader executes lark-cli with --as user, caches results and r
   }, loader)
 
   assert.equal(registeredRoute.path, PROJECTS_API_PATH)
-  assert.deepEqual(registeredRoute.methods, ['GET'])
+  assert.deepEqual(registeredRoute.methods, ['GET', 'POST'])
 
   const res1 = await registeredRoute.fetch(new Request('http://127.0.0.1/api/cloudhouse/projects'))
   assert.equal(res1.status, 200)
@@ -179,10 +179,10 @@ test('createProjectLoader executes lark-cli with --as user, caches results and r
   const res2 = await registeredRoute.fetch(new Request('http://127.0.0.1/api/cloudhouse/projects'))
   const body2 = await res2.json()
   assert.equal(body2.cached, true)
-  assert.equal(calls.length, 4)
+  assert.equal(calls.length, 5) // Verify identity before serving a cached project list.
 
   const res3 = await registeredRoute.fetch(new Request('http://127.0.0.1/api/cloudhouse/projects?refresh=1'))
   const body3 = await res3.json()
   assert.equal(body3.cached, false)
-  assert.equal(calls.length, 8)
+  assert.equal(calls.length, 9)
 })
