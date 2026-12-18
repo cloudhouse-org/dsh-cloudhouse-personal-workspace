@@ -71,8 +71,8 @@
 /* Board: one horizontally scrollable surface, with aligned lane headers. */
 .chw .chw-board {
   --lane-bg: color-mix(in srgb, var(--track) 52%, var(--canvas));
-  display: grid; grid-template-columns: repeat(var(--lanes), minmax(min(206px, 88%), 1fr));
-  gap: clamp(9px, 1.1cqw, 14px); overflow: auto; align-items: stretch; isolation: isolate;
+  display: grid; grid-template-columns: repeat(var(--lanes), minmax(min(268px, 88%), 1fr));
+  gap: clamp(12px, 1.3cqw, 16px); overflow: auto; align-items: stretch; isolation: isolate;
   scrollbar-width: thin; scrollbar-color: var(--line) transparent;
   max-height: max(480px, calc(100dvh - 320px)); min-height: 360px; overscroll-behavior-x: contain;
   padding-bottom: 8px; scroll-snap-type: x proximity; scroll-margin-top: 132px;
