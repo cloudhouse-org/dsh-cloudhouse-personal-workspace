@@ -184,7 +184,7 @@ test('createProjectLoader executes lark-cli with --as user, caches results and r
   const res3 = await registeredRoute.fetch(new Request('http://127.0.0.1/api/cloudhouse/projects?refresh=1'))
   const body3 = await res3.json()
   assert.equal(body3.cached, false)
-  assert.equal(calls.length, 9)
+  assert.equal(calls.length, 8) // Tables metadata is cached across refresh.
 })
 
 test('createProjectLoader enriches unique user avatars with cache and fallback', async () => {

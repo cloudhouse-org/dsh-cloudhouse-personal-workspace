@@ -57,3 +57,55 @@ test('创建节点关联所选项目，以回读记录确认结果', async () =>
     { 节点名称: '验收', 所属项目: [{ id: 'project' }], 节点状态: ['未开始'] },
   ] }]])
 })
+
+test('创建与编辑节点支持设置和清空负责人与成员', async () => {
+  const userSchema = [
+    ...schema,
+    { name: '节点负责人', type: 'user', multiple: false },
+    { name: '节点成员', type: 'user', multiple: true },
+  ]
+  const created = {
+    id: 'new', name: '带成员', status: '未开始', projectId: 'project',
+    lead: { id: 'ou_a', name: 'A' }, members: [{ id: 'ou_b', name: 'B' }, { id: 'ou_c', name: 'C' }],
+  }
+  const submitted = []
+  const snapshot = {
+    viewer: { openId: 'me', canUpdate: true, canCreate: true },
+    meta: { baseToken: 'test', projectsTableId: 'projects', nodesTableId: 'nodes' },
+    projects: [{ id: 'project' }], nodes: [],
+  }
+  const save = createNodeWriter({
+    load: async () => snapshot,
+    clearCache() {},
+    async runner(args, { cwd }) {
+      if (args[1] === '+field-list') return { stdout: JSON.stringify({ data: { fields: userSchema } }) }
+      submitted.push([args[1], JSON.parse(await readFile(join(cwd, 'edit.json'), 'utf8'))])
+      if (args[1] === '+record-batch-update') {
+        created.lead = null
+        created.members = []
+      }
+      snapshot.nodes = [created]
+      return { stdout: JSON.stringify({ ok: true, data: { record_id_list: ['new'] } }) }
+    },
+  })
+  const res1 = await save({
+    ...context, action: 'create', name: '带成员',
+    changes: { leadId: 'ou_a', memberIds: ['ou_b', 'ou_c'] },
+  })
+  assert.equal(res1.id, 'new')
+  const res2 = await save({
+    ...context, action: 'update', nodeId: 'new',
+    expected: { leadId: 'ou_a', memberIds: ['ou_b', 'ou_c'] },
+    changes: { leadId: '', memberIds: [] },
+  })
+  assert.equal(res2.id, 'new')
+  assert.deepEqual(submitted, [
+    ['+record-batch-create', { create_records: [
+      {
+        节点名称: '带成员', 所属项目: [{ id: 'project' }], 节点状态: ['未开始'],
+        节点负责人: [{ id: 'ou_a' }], 节点成员: [{ id: 'ou_b' }, { id: 'ou_c' }],
+      },
+    ] }],
+    ['+record-batch-update', { update_records: { new: { 节点负责人: null, 节点成员: null } } }],
+  ])
+})

@@ -1,21 +1,94 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { request } from './project-api.js'
 
 const defaults = {
-  status: '未开始', priority: '', startDate: '', dueDate: '', actualEndDate: '', manualProgress: '', blocker: '',
+  status: '未开始', priority: '', startDate: '', dueDate: '', actualEndDate: '',
+  manualProgress: '', blocker: '', leadId: '', memberIds: [],
 }
 
-export function NodeEditor({ node, project, projects, preset, hint, requireBlocker, viewer, tableId, onClose, onSaved, onRefresh, onDenied }) {
+function sameIdSet(a = [], b = []) {
+  if (a.length !== b.length) return false
+  const left = [...a].sort()
+  const right = [...b].sort()
+  return left.every((id, index) => id === right[index])
+}
+
+export function NodeEditor({ node, project, projects, people = [], preset, hint, requireBlocker, viewer, tableId, onClose, onSaved, onRefresh, onDenied }) {
   const dialog = useRef(null)
-  const [values, setValues] = useState(() => ({ ...defaults, ...node, ...preset, name: node?.name || '' }))
+  const initialLeadId = node?.lead?.id || ''
+  const initialMemberIds = useMemo(() => (node?.members || []).map(m => m.id).filter(Boolean), [node])
+  const [values, setValues] = useState(() => ({
+    ...defaults,
+    ...node,
+    ...preset,
+    name: node?.name || '',
+    leadId: preset?.leadId ?? initialLeadId,
+    memberIds: preset?.memberIds ?? initialMemberIds,
+  }))
   const [projectId, setProjectId] = useState(project?.id || '')
+  const [memberQuery, setMemberQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const creating = !node
-  const delta = Object.fromEntries(Object.keys(defaults)
-    .filter(key => creating ? values[key].trim() : values[key].trim() !== node[key])
-    .map(key => [key, values[key].trim()]))
+
+  const selectedProject = useMemo(
+    () => project || projects.find(item => item.id === (creating ? projectId : node.projectId)) || null,
+    [project, projects, creating, projectId, node],
+  )
+
+  const candidates = useMemo(() => {
+    const projectIds = new Set()
+    const addProjectUser = u => { if (u?.id) projectIds.add(u.id) }
+    if (selectedProject) {
+      addProjectUser(selectedProject.lead)
+      addProjectUser(selectedProject.applicant)
+      addProjectUser(selectedProject.advisor)
+      for (const m of selectedProject.members || []) addProjectUser(m)
+      for (const n of selectedProject.nodes || []) {
+        addProjectUser(n.lead)
+        for (const m of n.members || []) addProjectUser(m)
+      }
+    }
+    const byId = new Map()
+    const add = u => {
+      if (!u?.id || byId.has(u.id)) return
+      byId.set(u.id, { id: u.id, name: u.name || u.id, inProject: projectIds.has(u.id) })
+    }
+    if (viewer?.openId) add({ id: viewer.openId, name: viewer.name || viewer.openId })
+    for (const p of people) add(p)
+    if (node?.lead) add(node.lead)
+    for (const m of node?.members || []) add(m)
+    return [...byId.values()].sort((a, b) => {
+      if (a.inProject !== b.inProject) return a.inProject ? -1 : 1
+      return a.name.localeCompare(b.name, 'zh-CN')
+    })
+  }, [people, selectedProject, viewer, node])
+
+  const filteredMembers = useMemo(() => {
+    const q = memberQuery.trim().toLowerCase()
+    const selected = new Set(values.memberIds)
+    return candidates
+      .filter(p => !q || p.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const aSel = selected.has(a.id)
+        const bSel = selected.has(b.id)
+        if (aSel !== bSel) return aSel ? -1 : 1
+        return 0
+      })
+  }, [candidates, memberQuery, values.memberIds])
+
+  const delta = {}
+  for (const key of Object.keys(defaults)) {
+    if (key === 'memberIds') {
+      const next = values.memberIds
+      if (creating ? next.length > 0 : !sameIdSet(next, initialMemberIds)) delta.memberIds = next
+    } else {
+      const next = String(values[key] ?? '').trim()
+      const prev = key === 'leadId' ? initialLeadId : String(node?.[key] ?? '')
+      if (creating ? next : next !== prev) delta[key] = next
+    }
+  }
   const dirty = creating ? Boolean(projectId && values.name.trim()) : Object.keys(delta).length > 0
   const missingBlocker = requireBlocker && !values.blocker.trim()
   const invalidDate = values.startDate && [values.dueDate, values.actualEndDate].some(date => date && date < values.startDate)
@@ -37,17 +110,28 @@ export function NodeEditor({ node, project, projects, preset, hint, requireBlock
     }
   }
 
+  function toggleMember(id) {
+    const exists = values.memberIds.includes(id)
+    const next = exists ? values.memberIds.filter(item => item !== id) : [...values.memberIds, id]
+    setValues({ ...values, memberIds: next })
+    if (!reload) setError(null)
+  }
+
   async function save(event) {
     event.preventDefault()
     if (saving || !dirty || invalidDate || missingBlocker || reload) return
     setSaving(true)
     setError(null)
     try {
+      const expected = creating ? undefined : Object.fromEntries(Object.keys(delta).map(key => [
+        key,
+        key === 'leadId' ? initialLeadId : key === 'memberIds' ? initialMemberIds : node[key],
+      ]))
       const result = await request('projects', {
         action: creating ? 'create' : 'update', viewerId: viewer.openId, tableId,
         projectId: creating ? projectId : node.projectId,
         nodeId: node?.id, name: creating ? values.name.trim() : undefined, changes: delta,
-        expected: creating ? undefined : Object.fromEntries(Object.keys(delta).map(key => [key, node[key]])),
+        expected,
       })
       onSaved(result, creating)
     } catch (err) {
@@ -80,6 +164,34 @@ export function NodeEditor({ node, project, projects, preset, hint, requireBlock
             <option value="">未设置</option>
             {['P0', 'P1', 'P2'].map(s => <option key={s}>{s}</option>)}
           </select></label>
+        </div>
+        <div className="chw-edit-grid">
+          <label>节点负责人<select {...field('leadId')}>
+            <option value="">未指定</option>
+            {candidates.map(person => <option key={person.id} value={person.id}>
+              {person.name}{person.id === viewer?.openId ? '（我）' : person.inProject ? ' · 本项目' : ''}
+            </option>)}
+          </select></label>
+          <div className="chw-edit-members-field">
+            <div className="chw-edit-members-head">
+              <span>节点成员{values.memberIds.length ? `（已选 ${values.memberIds.length}）` : ''}</span>
+              {values.memberIds.length > 0 && <button type="button" className="chw-edit-clear" onClick={() => setValues({ ...values, memberIds: [] })}>清空</button>}
+            </div>
+            {candidates.length > 6 && <input
+              type="search" className="chw-edit-member-search" placeholder="筛选成员…"
+              value={memberQuery} onChange={e => setMemberQuery(e.target.value)}
+            />}
+            <div className="chw-member-chips" role="group" aria-label="选择节点成员">
+              {filteredMembers.map(person => {
+                const active = values.memberIds.includes(person.id)
+                return <button
+                  key={person.id} type="button" className="chw-member-chip" aria-pressed={active}
+                  onClick={() => toggleMember(person.id)}
+                >{person.name}</button>
+              })}
+              {!filteredMembers.length && <span className="chw-member-empty">无匹配成员</span>}
+            </div>
+          </div>
         </div>
         <div className="chw-edit-grid chw-edit-dates">
           <label>开始时间<input type="date" {...field('startDate')} /></label>

@@ -43,7 +43,7 @@
 .chw .chw-board-options input { width: 14px; height: 14px; accent-color: var(--blue); cursor: pointer; }
 .chw .chw-board-options label:first-child { border-bottom: 1px solid var(--rule); }
 .chw .chw-pm [data-lane] { --lane: #8491a7; --lane-text: var(--muted); }
-.chw .chw-pm [data-lane="进行中"] { --lane: #e7a125; --lane-text: var(--amber); }
+.chw .chw-pm [data-lane="进行中"] { --lane: #2ea121; --lane-text: var(--green); }
 .chw .chw-pm [data-lane="有卡点"] { --lane: #db6458; --lane-text: var(--red); }
 .chw .chw-pm [data-lane="已结束"] { --lane: #4d79de; --lane-text: var(--blue); }
 .chw .chw-view-avatar, .chw .chw-lane-mark {
@@ -80,7 +80,7 @@
 .chw .chw-board-lane {
   --pad: clamp(9px, 1cqw, 13px);
   background: var(--lane-bg); border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
-  border-radius: 14px; min-width: 0; padding: 0 var(--pad) var(--pad);
+  border-radius: 14px; min-width: 0; padding: 0 var(--pad) var(--pad); overflow: clip;
   scroll-snap-align: start; transition: box-shadow .16s, border-color .16s;
 }
 .chw .chw-board-lane[data-target=true] {
@@ -89,7 +89,9 @@
 }
 .chw .chw-board-lane header {
   display: flex; position: sticky; top: 0; align-items: center; gap: 8px; height: 48px;
-  padding: 0 2px 0 4px; background: var(--lane-bg); z-index: 1; border-radius: 14px 14px 0 0;
+  margin: 0 calc(var(--pad) * -1) 4px;
+  padding: 0 calc(var(--pad) + 2px) 0 calc(var(--pad) + 4px);
+  background: var(--lane-bg); z-index: 1; border-radius: 14px 14px 0 0;
 }
 .chw .chw-board-lane h3 { font-size: 13.5px; font-weight: 620; letter-spacing: -.01em; }
 .chw .chw-board-lane header > span:last-of-type {

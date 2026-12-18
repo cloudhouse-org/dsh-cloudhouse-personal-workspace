@@ -546,14 +546,18 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
 
     {summary && <>
       <section className="chw-pm-metrics" aria-label="项目概览">
-        {metrics.map(([kind, label, value, sub, view, status, nextRisk]) => <button
-          key={kind} data-kind={kind} className="chw-pm-metric"
-          onClick={() => { setTab(view); reset(status, nextRisk) }}
-          title={'查看全部' + label}
-        >
-          <span>{label}</span><strong>{value}</strong><small>{sub}</small>
-          <MetricArt kind={kind} />
-        </button>)}
+        {metrics.map(([kind, label, value, sub, view, status, nextRisk]) => {
+          const active = tab === view && statusFilter === status && risk === nextRisk
+            && projectId === 'all' && priorityFilter === 'all' && !onlyMine && !words.length
+          return <button
+            key={kind} data-kind={kind} className="chw-pm-metric" aria-pressed={active}
+            onClick={() => { setTab(view); reset(status, nextRisk) }}
+            title={'查看全部' + label}
+          >
+            <span>{label}</span><strong>{value}</strong><small>{sub}</small>
+            <MetricArt kind={kind} />
+          </button>
+        })}
       </section>
 
       <div className="chw-pm-tools" ref={toolbar}>
@@ -629,7 +633,7 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
       </section>}
     </>}
 
-    {editor ? <NodeEditor {...editor} projects={data.projects} viewer={data.viewer} tableId={data.meta.nodesTableId}
+    {editor ? <NodeEditor {...editor} projects={data.projects} people={data.people || []} viewer={data.viewer} tableId={data.meta.nodesTableId}
       onClose={() => setEditor(null)} onSaved={saved}
       onRefresh={() => { setEditor(null); setSelectedId(null); loadData(true) }}
       onDenied={() => setDenied(true)} />
