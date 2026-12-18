@@ -72,7 +72,6 @@ function BoardCard({ node, options, onSelect, onDrag, dragging }) {
       onDrag(node)
     } : undefined} onDragEnd={() => onDrag?.(null)}>
     <span className="chw-board-id">
-      <StatusMark status={node.status} />
       <span title={node.projectName}>{node.projectName}</span>
       {options.owners && <Avatar lead={node.lead} />}
     </span>
@@ -85,9 +84,9 @@ function BoardCard({ node, options, onSelect, onDrag, dragging }) {
         <i /><i /><i />{node.priority}
       </span>}
       {groups?.length > 0 && <span className="chw-board-tags" title={groups.join(' / ')}>
-        {groups.slice(0, 2).map(group => <span key={group}>{group}</span>)}
+        <span>{groups[0]}</span>
       </span>}
-      {options.dates && <span className="chw-board-deadline" data-late={node.isOverdue}
+      {options.dates && <span className="chw-board-deadline" data-late={node.isOverdue} data-empty={time == null}
         title={date ? (actual ? '实际结束 ' : '预计结束 ') + date : '未设置结束时间'}>
         {node.isOverdue && <Icon name="clock" size={12} />}
         {time != null ? shortDay(time) : '未排期'}

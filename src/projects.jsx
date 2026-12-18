@@ -579,7 +579,7 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
           </div>
         </div>
         <div className="chw-pm-filters" data-expanded={filtersOpen}>
-          <Search label="搜索项目、节点、负责人或卡点" placeholder="搜索项目、节点或负责人"
+          <Search label="搜索项目、节点、负责人或卡点" placeholder="搜索节点或项目"
             value={query} update={change(setQuery)} count={layout === 'list' ? counts[tab] : viewNodes.length} />
           <button className="chw-filter-toggle" aria-expanded={filtersOpen} data-active={filterCount > 0}
             onClick={() => setFiltersOpen(!filtersOpen)}>
