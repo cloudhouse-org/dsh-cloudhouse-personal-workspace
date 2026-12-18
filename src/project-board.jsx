@@ -45,7 +45,15 @@ export function BoardOptions({ options, change }) {
 
 export function Avatar({ lead }) {
   const name = lead?.name
+  const avatar = lead?.avatar
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [avatar])
   if (!name) return <span className="chw-view-avatar" title="未指派" aria-label="未指派"><Icon name="user" size={14} /></span>
+  if (avatar && !failed) {
+    return <span className="chw-view-avatar chw-view-avatar-img" title={'负责人 · ' + name} aria-label={'负责人 ' + name}>
+      <img src={avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    </span>
+  }
   let hash = 0
   for (const char of lead.id || name) hash = hash * 31 + char.codePointAt(0) | 0
   const label = /[\u3400-\u9fff]/.test(name) ? Array.from(name).slice(-2).join('') : Array.from(name)[0].toUpperCase()

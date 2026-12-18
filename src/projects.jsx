@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { NodeEditor } from './node-editor.jsx'
 import { Search } from './search.jsx'
-import { BoardOptions, Priority, ProjectBoard, ViewSwitcher, boardDefaults } from './project-board.jsx'
+import { Avatar, BoardOptions, Priority, ProjectBoard, ViewSwitcher, boardDefaults } from './project-board.jsx'
 import { ProjectGantt } from './project-gantt.jsx'
 import { ProjectCalendar } from './project-calendar.jsx'
 import css from './projects.css'
@@ -185,7 +185,9 @@ function NodeInlineRow({ node, today, onSelect, showProject }) {
     </span>
     <Status value={node.status} />
     <span className="chw-pm-owner" title={'负责人：' + (node.lead?.name || '未指派')}>
-      {node.lead?.name && <span aria-hidden="true">{Array.from(node.lead.name)[0]}</span>}
+      {node.lead?.name && (node.lead?.avatar
+        ? <Avatar lead={node.lead} />
+        : <span aria-hidden="true">{Array.from(node.lead.name)[0]}</span>)}
       <span>{node.lead?.name || '未指派'}</span>
     </span>
     <span className="chw-pm-date" data-overdue={node.isOverdue} title={node.dueDate}>

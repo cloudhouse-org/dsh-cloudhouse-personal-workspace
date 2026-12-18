@@ -172,6 +172,7 @@
 .chw .chw-pm-note span, .chw .chw-pm-owner span:last-child { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .chw .chw-pm-note[data-blocked=true] { color: var(--amber); }
 .chw .chw-pm-owner { display: flex; align-items: center; gap: 7px; color: var(--text-body); font-size: 13px; }
+.chw .chw-pm-owner .chw-view-avatar { width: 20px; height: 20px; font-size: 9px; }
 .chw .chw-pm-owner span[aria-hidden] {
   display: grid; place-items: center; height: 24px; width: 24px; flex: none; border-radius: 50%;
   background: var(--tint); color: var(--blue); font-size: 11px; font-weight: 550;

@@ -53,6 +53,8 @@
   width: 24px; height: 24px; font-size: 10px; letter-spacing: -.04em; font-weight: 560;
   border: 1px dashed var(--line-strong); color: var(--muted);
 }
+.chw .chw-view-avatar-img { border: 0; overflow: hidden; background: var(--track); }
+.chw .chw-view-avatar-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
 .chw .chw-view-avatar[data-color] { border: 0; color: white; background: #597ec9; }
 .chw .chw-view-avatar[data-color="1"] { background: #478f87; }
 .chw .chw-view-avatar[data-color="2"] { background: #8d75bd; }

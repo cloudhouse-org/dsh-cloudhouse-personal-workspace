@@ -186,3 +186,45 @@ test('createProjectLoader executes lark-cli with --as user, caches results and r
   assert.equal(body3.cached, false)
   assert.equal(calls.length, 9)
 })
+
+test('createProjectLoader enriches unique user avatars with cache and fallback', async () => {
+  const avatarCalls = []
+  const runner = async (args, opts = {}) => {
+    if (args[0] === 'auth' && args[1] === 'status') {
+      return { stdout: JSON.stringify({ identities: { user: { available: true, status: 'ready', openId: 'ou_u1', userName: '林' } } }) }
+    }
+    if (args[0] === 'base' && args[1] === '+table-list') {
+      return { stdout: JSON.stringify({ ok: true, data: { tables: [{ id: 'tblProj', name: '项目表' }, { id: 'tblNode', name: '项目节点表' }] } }) }
+    }
+    if (args[0] === 'base' && args[1] === '+record-list') {
+      const tableId = args[args.indexOf('--table-id') + 1]
+      const outFile = args[args.indexOf('--output') + 1]
+      const target = opts.cwd ? join(opts.cwd, outFile) : outFile
+      const row = tableId === 'tblProj'
+        ? { record_id: 'recP', 项目名称: '头像项目', 项目状态: ['进行中'], 项目实际负责人: [{ id: 'ou_u1', name: '林' }] }
+        : {
+            record_id: 'recN', 节点名称: '头像节点', 所属项目: [{ id: 'recP' }], 节点状态: ['进行中'],
+            节点负责人: [{ id: 'ou_u1', name: '林' }], 节点成员: [{ id: 'ou_u2', name: '陈' }],
+          }
+      await writeFile(target, JSON.stringify(row) + '\n', 'utf8')
+      return { stdout: JSON.stringify({ has_more: false, records_count: 1 }) }
+    }
+    if (args[0] === 'contact' && args[1] === '+get-user') {
+      const id = args[args.indexOf('--user-id') + 1]
+      avatarCalls.push(id)
+      if (id === 'ou_u2') throw new Error('permission denied')
+      return { stdout: JSON.stringify({ ok: true, data: { user: { avatar_thumb: 'https://s1-imfile.feishucdn.com/avatar-u1.webp' } } }) }
+    }
+    throw new Error('Unexpected args: ' + args.join(' '))
+  }
+
+  const loader = createProjectLoader({ runner, cacheTtlMs: 60_000 })
+  const first = await loader.load()
+  assert.deepEqual(avatarCalls.sort(), ['ou_u1', 'ou_u2'])
+  assert.equal(first.projects[0].lead.avatar, 'https://s1-imfile.feishucdn.com/avatar-u1.webp')
+  assert.equal(first.nodes[0].lead.avatar, 'https://s1-imfile.feishucdn.com/avatar-u1.webp')
+  assert.equal(first.nodes[0].members[0].avatar, undefined)
+
+  await loader.load({ refresh: true })
+  assert.equal(avatarCalls.length, 2)
+})
