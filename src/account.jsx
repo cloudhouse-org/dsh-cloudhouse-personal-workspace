@@ -25,7 +25,7 @@ export function AccountView({ onStatus, openProjects, onInstallCli }) {
       const result = await request('account?verify=1', null, signal)
       if (signal?.aborted) return
       setInfo(result)
-      onStatus(result.state)
+      onStatus(result.state, result.user)
     } catch (err) {
       if (!signal?.aborted) setError(err.code ? err.message : '暂时无法检测，请检查 DSH 连接。')
     } finally {

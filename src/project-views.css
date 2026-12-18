@@ -44,7 +44,7 @@
 .chw .chw-board-options label:first-child { border-bottom: 1px solid var(--rule); }
 .chw .chw-pm [data-lane] { --lane: #8491a7; --lane-text: var(--muted); }
 .chw .chw-pm [data-lane="进行中"] { --lane: #2ea121; --lane-text: var(--green); }
-.chw .chw-pm [data-lane="有卡点"] { --lane: #db6458; --lane-text: var(--red); }
+.chw .chw-pm [data-lane="有卡点"] { --lane: #e59222; --lane-text: var(--amber); }
 .chw .chw-pm [data-lane="已结束"] { --lane: #4d79de; --lane-text: var(--blue); }
 .chw .chw-view-avatar, .chw .chw-lane-mark {
   display: inline-grid; place-items: center; border-radius: 50%; flex: none; corner-shape: round;

@@ -316,7 +316,7 @@ function matchesStatus(item, status) {
   return item.status === status
 }
 
-export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
+export function ProjectsView({ onCopy, onSummaryChange, onAccount, onViewerChange }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -386,6 +386,7 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
       setData(payload)
       setDenied(false)
       onSummaryChange?.(payload.summary)
+      onViewerChange?.(payload.viewer?.name || '')
     } catch (err) {
       if (err?.name === 'AbortError') return
       setError({
@@ -510,7 +511,6 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
     <header className="chw-pm-head">
       <h1>项目管理</h1>
       <div className="chw-pm-sync">
-        <Icon name="user" size={14} />{data?.viewer?.name || '飞书用户'}
         {data?.fetchedAt && <span>更新于 {formatSyncTime(data.fetchedAt)}</span>}
         {data && !loading && !canUpdate && !canCreate && <button className="chw-pm-readonly" onClick={onAccount}>只读 · 检查权限</button>}
       </div>

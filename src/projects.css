@@ -37,7 +37,7 @@
   font-weight: 200; letter-spacing: -.03em; line-height: 1.12;
 }
 .chw .chw-pm-sync { gap: 6px; color: var(--muted); font-size: 12px; }
-.chw .chw-pm-sync span { margin-left: 5px; border-left: 1px solid var(--line); padding-left: 11px; line-height: 1.1; }
+.chw .chw-pm-sync span { line-height: 1.1; }
 .chw .chw-pm-actions { margin-left: auto; }
 .chw .chw-pm-error { padding: 18px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; margin-bottom: 16px; }
 .chw .chw-pm-error-head { color: var(--red); }
