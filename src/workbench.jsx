@@ -74,12 +74,12 @@ function Navigation({ category, select, help, projectSummary, account }) {
     <div className="chw-footer">
       <div className="chw-meta-head">
         <span>插件 v{__WORKBENCH_VERSION__}</span>
-        <span className="chw-meta-pill">{category === 'projects' || category === 'account' ? '飞书' : '草稿模式'}</span>
+        {category !== 'projects' && category !== 'account' && <span className="chw-meta-pill">草稿模式</span>}
       </div>
-      <div className="chw-draft-note">
+      {category !== 'account' && <div className="chw-draft-note">
         <Icon name="shield" size={13} />
-        <span>{category === 'projects' ? '保存节点后同步至飞书' : category === 'account' ? '使用本人飞书权限' : '填入草稿，发送前确认'}</span>
-      </div>
+        <span>{category === 'projects' ? '保存节点后同步至飞书' : '填入草稿，发送前确认'}</span>
+      </div>}
       <button className="chw-help-btn" onClick={help}>
         <Icon name="help" size={14} />
         <span>使用说明</span>
