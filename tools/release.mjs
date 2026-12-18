@@ -45,11 +45,6 @@ const file = execFileSync(npmBin, ['pack', '--silent', '--ignore-scripts',
   '--cache', '.local/npm-cache', '--pack-destination', files], { encoding: 'utf8' }).trim()
 if (file !== pkg.name + '-' + pkg.version + '.tgz') throw new Error('Unexpected package filename')
 const python = findPython()
-const macFile = file.replace('.tgz', '-macOS.tgz')
-const winFile = file.replace('.tgz', '-Windows.tgz')
-const linuxFile = file.replace('.tgz', '-Linux.tgz')
-execFileSync(python.cmd, [...python.prefix, '-B', 'tools/bundle-lark.py',
-  ...[file, macFile, winFile, linuxFile].map(name => join(files, name))], { stdio: 'inherit' })
 const tokens = async archive => ({
   '@PACKAGE_NAME@': pkg.name,
   '@PACKAGE_FILE@': archive,
@@ -57,9 +52,9 @@ const tokens = async archive => ({
 })
 
 const shell = await readFile('tools/install-desktop.sh', 'utf8')
-for (const [target, archive] of [['安装大云屋工作台.command', macFile], ['install-web.sh', linuxFile]]) {
+for (const target of ['安装大云屋工作台.command', 'install-web.sh']) {
   const command = join(files, target)
-  await writeFile(command, toLF(renderTemplate(shell, await tokens(archive))), 'utf8')
+  await writeFile(command, toLF(renderTemplate(shell, await tokens(file))), 'utf8')
   if (!isWin) {
     await chmod(command, 0o755)
     execFileSync('sh', ['-n', command])
@@ -67,7 +62,7 @@ for (const [target, archive] of [['安装大云屋工作台.command', macFile], 
 }
 
 const ps1Path = join(files, 'scripts', 'install-desktop.ps1')
-const ps1Content = toCRLF(renderTemplate(await readFile('tools/install-desktop.ps1', 'utf8'), await tokens(winFile)))
+const ps1Content = toCRLF(renderTemplate(await readFile('tools/install-desktop.ps1', 'utf8'), await tokens(file)))
 // UTF-8 with BOM is required by Windows PowerShell 5.1 to parse non-ASCII literals reliably.
 await writeFile(ps1Path, '\ufeff' + ps1Content, 'utf8')
 
@@ -115,10 +110,10 @@ async function packArchive(targetZip, entries) {
   }
 }
 
-await packArchive(macArchive, [macFile, '安装大云屋工作台.command', 'README.md'])
-await packArchive(linuxArchive, [linuxFile, 'install-web.sh', 'README.md'])
+await packArchive(macArchive, [file, '安装大云屋工作台.command', 'README.md'])
+await packArchive(linuxArchive, [file, 'install-web.sh', 'README.md'])
 await packArchive(winArchive, [
-  winFile,
+  file,
   '安装大云屋工作台.bat',
   '卸载大云屋工作台.bat',
   '安装大云屋工作台-Web.bat',

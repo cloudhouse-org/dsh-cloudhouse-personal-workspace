@@ -25,6 +25,12 @@ async function copyText(text, fallbackInput) {
   }
 }
 
+const installCliTask = {
+  id: 'install-lark-cli',
+  title: '安装飞书 CLI',
+  prompt: '请帮我检查本机是否已安装兼容的飞书 CLI（lark-cli >= 1.0.101）。若已安装请告知路径与版本；若未安装或版本过低，请引导我通过官方渠道或 npm（npm install -g @larksuite/cli）安装，避免重复安装。完成后我会回到大云屋工作台「环境与账号」点击重新检测。',
+}
+
 function Navigation({ category, select, help, projectSummary, account }) {
   return <aside className="chw-rail">
     <div className="chw-brand">
@@ -76,9 +82,9 @@ function Navigation({ category, select, help, projectSummary, account }) {
         <span>插件 v{__WORKBENCH_VERSION__}</span>
         {category !== 'projects' && category !== 'account' && <span className="chw-meta-pill">草稿模式</span>}
       </div>
-      {category !== 'account' && <div className="chw-draft-note">
+      {category !== 'account' && category !== 'projects' && <div className="chw-draft-note">
         <Icon name="shield" size={13} />
-        <span>{category === 'projects' ? '保存节点后同步至飞书' : '填入草稿，发送前确认'}</span>
+        <span>填入草稿，发送前确认</span>
       </div>}
       <button className="chw-help-btn" onClick={help}>
         <Icon name="help" size={14} />
@@ -585,7 +591,7 @@ export function Workbench({ scheme, launch }) {
       <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} account={account} />
 
       <main ref={main} aria-busy={busy}>
-        {category === 'account' ? <AccountView onStatus={setAccount} openProjects={() => select('projects')} />
+        {category === 'account' ? <AccountView onStatus={setAccount} openProjects={() => select('projects')} onInstallCli={() => open(installCliTask)} />
           : category === 'projects' ? <ProjectsView
           onAccount={() => select('account')}
           onCopy={copyMessage}

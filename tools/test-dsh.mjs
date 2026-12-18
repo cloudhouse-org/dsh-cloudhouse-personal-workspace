@@ -408,7 +408,7 @@ try {
   page.setDefaultTimeout(6500)
   await page.route('**/api/cloudhouse/account*', route => route.fulfill({ json: {
     ok: true, state: 'connected', readable: true, fetchedAt: new Date(2026, 11, 18, 10, 15),
-    cli: { version: '1.0.101', source: 'bundled' }, user: { name: '林知夏', canCreate: true, canUpdate: true },
+    cli: { version: '1.0.101', source: 'system' }, user: { name: '林知夏', canCreate: true, canUpdate: true },
   } }))
   const errors = []
   const consoleIssues = []

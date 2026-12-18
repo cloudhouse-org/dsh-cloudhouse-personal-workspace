@@ -11,7 +11,7 @@ function CheckRow({ icon, label, value, ready }) {
   </div>
 }
 
-export function AccountView({ onStatus, openProjects }) {
+export function AccountView({ onStatus, openProjects, onInstallCli }) {
   const [info, setInfo] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -116,7 +116,7 @@ export function AccountView({ onStatus, openProjects }) {
           <span className="chw-account-icon"><Icon name={ready ? 'check' : 'user'} size={24} /></span>
           <h2>{label}</h2>
           <p>{!info ? '检查本机 CLI、登录状态和项目表权限。'
-            : missing ? '请从大云屋工作台 Release 下载完整安装包，安装后重新启动 DSH。'
+            : missing ? '未检测到兼容的飞书 CLI（需 v1.0.101 及以上）。可通过 DSH 引导安装或从官方渠道下载，完成后点击「重新检测」。'
             : needsSetup ? '首次使用需创建飞书应用。扫码完成配置后，再登录自己的飞书账号。'
             : !user ? '登录后可读取项目和字段、创建和更新节点。请用有项目表权限的账号授权。'
             : info.hint || (ready ? '以' + (user.name || '个人飞书账号') + '的身份访问项目。可写范围由飞书表格权限决定。'
@@ -128,8 +128,9 @@ export function AccountView({ onStatus, openProjects }) {
                 打开飞书授权<Icon name="external" size={14} /></a>}
               <button className="chw-btn chw-btn-ghost" onClick={() => { cancel(); setFlow(null) }}>取消授权流程</button>
             </> : <>
-              {missing && <a className="chw-btn" target="_blank" rel="noreferrer" href="https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/latest">
-                下载安装包<Icon name="external" size={14} /></a>}
+              {missing && onInstallCli && <button className="chw-btn" onClick={onInstallCli}>用 DSH 引导安装</button>}
+              {missing && <a className={'chw-btn' + (onInstallCli ? ' chw-btn-ghost' : '')} target="_blank" rel="noreferrer" href="https://github.com/larksuite/cli/releases/latest">
+                下载飞书 CLI<Icon name="external" size={14} /></a>}
               {info && !missing && !ready && <button className="chw-btn" disabled={busy} onClick={start}>
                 {needsSetup ? '扫码配置应用' : user ? '重新授权' : '扫码登录'}
               </button>}
@@ -144,7 +145,7 @@ export function AccountView({ onStatus, openProjects }) {
       </section>
       <section className="chw-account-checks" aria-label="连接状态">
         <CheckRow icon="development" label="飞书 CLI" ready={Boolean(cli)}
-          value={cli ? (cli.source === 'bundled' ? '插件内置' : '本机安装') + ' · ' + cli.version : missing ? '未检测到' : '待检测'} />
+          value={cli ? '本机安装 · ' + cli.version : missing ? '未检测到' : '待检测'} />
         <CheckRow icon="user" label="飞书账号" ready={Boolean(user)}
           value={user ? user.name || '已登录' : needsSetup ? '待配置应用' : cli ? '未登录' : '待检测'} />
         <CheckRow icon="projects" label="项目数据" ready={read}

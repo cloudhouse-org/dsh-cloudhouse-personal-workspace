@@ -379,7 +379,7 @@
 .chw .chw-layout:has(.chw-pm[data-focus=true]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .chw .chw-layout:has(.chw-pm[data-focus=true]) .chw-rail, .chw .chw-pm[data-focus=true] .chw-pm-metrics { display: none; }
 .chw .chw-pm[data-focus=true] { max-width: none; padding: 18px clamp(12px, 2cqw, 30px); }
-.chw .chw-pm[data-focus=true] .chw-pm-head { margin-bottom: 6px; }
+.chw .chw-pm[data-focus=true] .chw-pm-head { margin-top: 0; margin-bottom: 6px; }
 .chw .chw-pm[data-focus=true] .chw-pm-head h1 { font-size: 22px; }
 .chw .chw-pm[data-focus=true] .chw-board { max-height: max(400px, calc(100dvh - 218px)); }
 .chw .chw-pm[data-focus=true] .chw-time-scroll { max-height: max(325px, calc(100dvh - 315px)); }
