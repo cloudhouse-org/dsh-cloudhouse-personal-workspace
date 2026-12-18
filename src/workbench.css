@@ -182,6 +182,11 @@
   padding: 1px 6px; border-radius: var(--r-sm);
   background: var(--grey-1); color: var(--text-helper); font-size: 10px;
 }
+.chw .chw-meta-update {
+  background: var(--klein-soft); color: var(--klein); font-weight: 600; text-decoration: none;
+  transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+.chw .chw-meta-update:hover { background: var(--klein); color: #fff; }
 .chw .chw-footer-user {
   display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 10px;
   border-radius: var(--r-md); background: var(--grey-1); border: 1px solid transparent;

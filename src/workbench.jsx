@@ -31,7 +31,7 @@ const installCliTask = {
   prompt: '请帮我检查本机是否已安装兼容的飞书 CLI（lark-cli >= 1.0.101）。若已安装请告知路径与版本；若未安装或版本过低，请引导我通过官方渠道或 npm（npm install -g @larksuite/cli）安装，避免重复安装。完成后我会回到大云屋工作台「环境与账号」点击重新检测。',
 }
 
-function Navigation({ category, select, help, projectSummary, account, viewerName }) {
+function Navigation({ category, select, help, projectSummary, account, viewerName, updateInfo }) {
   return <aside className="chw-rail">
     <div className="chw-brand">
       <span className="chw-brand-mark" aria-hidden="true">
@@ -80,7 +80,14 @@ function Navigation({ category, select, help, projectSummary, account, viewerNam
     <div className="chw-footer">
       <div className="chw-meta-head">
         <span>插件 v{__WORKBENCH_VERSION__}</span>
-        {category !== 'projects' && category !== 'account' && <span className="chw-meta-pill">草稿模式</span>}
+        {updateInfo ? <a
+          className="chw-meta-pill chw-meta-update"
+          href={updateInfo.url}
+          target="_blank"
+          rel="noreferrer"
+          title={`点击前往 GitHub 下载 v${updateInfo.latest}`}
+        >发现 v{updateInfo.latest}</a>
+          : category !== 'projects' && category !== 'account' && <span className="chw-meta-pill">草稿模式</span>}
       </div>
       {(viewerName || (account && account !== 'connected')) && <button
         className={'chw-footer-user' + (viewerName ? '' : ' chw-footer-user-warn')}
@@ -488,11 +495,15 @@ export function Workbench({ scheme, launch }) {
   const [projectSummary, setProjectSummary] = useState(null)
   const [account, setAccount] = useState(null)
   const [viewerName, setViewerName] = useState('')
+  const [updateInfo, setUpdateInfo] = useState(null)
   useEffect(() => {
     const controller = new AbortController()
     request('account', null, controller.signal).then(result => {
       setAccount(result.state)
       if (result.user?.name) setViewerName(result.user.name)
+    }).catch(() => {})
+    request('update', null, controller.signal).then(result => {
+      if (result?.hasUpdate && result.url) setUpdateInfo(result)
     }).catch(() => {})
     return () => controller.abort()
   }, [])
@@ -600,7 +611,7 @@ export function Workbench({ scheme, launch }) {
   return <div className="chw" data-scheme={scheme} lang="zh-CN" style={{ '--chw-art': 'url(' + art + ')' }}>
     <style>{css}</style>
     <div className="chw-layout">
-      <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} account={account} viewerName={viewerName} />
+      <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} account={account} viewerName={viewerName} updateInfo={updateInfo} />
 
       <main ref={main} aria-busy={busy}>
         {category === 'account' ? <AccountView onStatus={(state, user) => { setAccount(state); if (user?.name) setViewerName(user.name) }} openProjects={() => select('projects')} onInstallCli={() => open(installCliTask)} />

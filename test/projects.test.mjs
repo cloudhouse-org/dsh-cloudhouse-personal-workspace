@@ -11,7 +11,7 @@ import {
   parseBaseUrl,
   parseMarkdownLink,
 } from '../lib/projects.js'
-import { PROJECTS_API_PATH, registerProjectRoutes } from '../lib/host.js'
+import { PROJECTS_API_PATH, createUpdateChecker, isNewerVersion, registerProjectRoutes } from '../lib/host.js'
 
 test('parseBaseUrl extracts token, table and view and rejects non-Feishu URLs', () => {
   const parsed = parseBaseUrl(DEFAULT_PROJECT_BASE_URL)
@@ -235,4 +235,42 @@ test('createProjectLoader enriches unique user avatars with cache and fallback',
 
   await loader.load({ refresh: true })
   assert.equal(avatarCalls.length, 2)
+})
+
+test('createUpdateChecker compares releases, caches result and fails silently', async () => {
+  assert.equal(isNewerVersion('0.3.6', '0.3.5'), true)
+  assert.equal(isNewerVersion('0.3.5', '0.3.5'), false)
+  assert.equal(isNewerVersion('0.3.5', '0.3.5-rc.1'), true)
+
+  let calls = 0
+  const checkUpdate = createUpdateChecker({
+    currentVersion: '0.3.5',
+    fetchImpl: async () => {
+      calls++
+      return new Response(JSON.stringify({
+        tag_name: 'v0.3.7',
+        html_url: 'https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/tag/v0.3.7',
+      }), { status: 200 })
+    },
+  })
+  const routes = new Map()
+  registerProjectRoutes({
+    connection: { fetch: { register: def => routes.set(def.path, def) } },
+  }, createProjectLoader({ runner: async () => ({ stdout: '{}' }) }), { updateChecker: checkUpdate })
+
+  const r1 = await routes.get('/api/cloudhouse/update').fetch(new Request('http://127.0.0.1/api/cloudhouse/update'))
+  const b1 = await r1.json()
+  assert.equal(b1.hasUpdate, true)
+  assert.equal(b1.latest, '0.3.7')
+  const r2 = await routes.get('/api/cloudhouse/update').fetch(new Request('http://127.0.0.1/api/cloudhouse/update'))
+  const b2 = await r2.json()
+  assert.equal(b2.hasUpdate, true)
+  assert.equal(calls, 1)
+
+  const checkFail = createUpdateChecker({
+    currentVersion: '0.3.5',
+    fetchImpl: async () => { throw new Error('offline') },
+  })
+  const failed = await checkFail()
+  assert.deepEqual(failed, { ok: true, current: '0.3.5', hasUpdate: false })
 })
