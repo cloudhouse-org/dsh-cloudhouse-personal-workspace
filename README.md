@@ -1,8 +1,8 @@
 # 大云屋工作台 _(dsh-cloudhouse-personal-workspace)_
 
-在 DeepSeek Harness 侧栏跟进飞书项目、编辑节点和排期，也可打开报销、考勤、知识库和开发文档任务草稿。
+在 DeepSeek Harness 侧栏通过列表、看板、甘特图和日历跟进飞书项目，编辑节点和排期，也可打开报销、考勤、知识库和开发文档任务草稿。
 
-**[下载 v0.2.0 安装包](https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/tag/v0.2.0)**　按运行 DSH 的操作系统选 ZIP。安装包自带飞书 CLI，首次使用请进入「环境与账号」扫码。GitHub 自动生成的 Source code 是开发源码。
+**[下载 v0.3.0 安装包](https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/tag/v0.3.0)**　按运行 DSH 的操作系统选 ZIP。安装包自带飞书 CLI，首次使用请进入「环境与账号」扫码。GitHub 自动生成的 Source code 是开发源码。
 
 **文档**　[任务与模板](#使用) · [技能来源](https://github.com/cloudhouse-org/cloudhouse-skill) · [DSH 桌面版插件说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md#bundled-command-runtime)
 
@@ -25,7 +25,7 @@
 ### macOS 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后按 ⌘Q 完全退出。
-2. 解压 `cloudhouse-workbench-0.2.0-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
+2. 解压 `cloudhouse-workbench-0.3.0-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
 3. 看到“安装完成”后重新打开应用，从侧栏进入「大云屋工作台」。如果之前取消过固定，可在「更多」中找到它。
 
 也可在解压后的目录运行以下命令。脚本会校验包，把副本存入 DSH 主目录的 `plugin-packages`，再调用应用自带的 CLI。无需另装 Node.js。如应用不在默认“应用程序”目录，可用 `DSH_APP` 指定路径。
@@ -37,7 +37,7 @@ sh ./安装大云屋工作台.command
 ### Windows 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后，**右键系统托盘中的 DeepSeek Harness 图标选择「退出 DeepSeek Harness」**（仅点击窗口右上角 `×` 会最小化到托盘，不会退出应用）。
-2. 完整解压 `cloudhouse-workbench-0.2.0-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
+2. 完整解压 `cloudhouse-workbench-0.3.0-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
 3. 看到“安装完成”后重新打开 DeepSeek Harness，从侧栏进入「大云屋工作台」。
 
 脚本会自动从注册表和默认安装目录探测内置命令（`resources\runtime\cli\bin\dsh.cmd`），校验包并写入 `%USERPROFILE%\.dsh\plugin-packages` 持久化缓存。无需另装 Node.js。如自定义了安装目录，可先设置环境变量 `DSH_DESKTOP_DIR` 后运行。
@@ -48,9 +48,9 @@ sh ./安装大云屋工作台.command
 
 | 系统 | 安装包 | 安装命令 |
 | --- | --- | --- |
-| macOS | `cloudhouse-workbench-0.2.0-macOS.zip` | `sh ./安装大云屋工作台.command web` |
-| Windows | `cloudhouse-workbench-0.2.0-Windows.zip` | `.\安装大云屋工作台-Web.bat` |
-| Linux | `cloudhouse-workbench-0.2.0-Linux-Web.zip` | `sh ./install-web.sh` |
+| macOS | `cloudhouse-workbench-0.3.0-macOS.zip` | `sh ./安装大云屋工作台.command web` |
+| Windows | `cloudhouse-workbench-0.3.0-Windows.zip` | `.\安装大云屋工作台-Web.bat` |
+| Linux | `cloudhouse-workbench-0.3.0-Linux-Web.zip` | `sh ./install-web.sh` |
 
 Web 版使用服务所在电脑的飞书身份。请使用个人 DSH 实例，避免让其他人通过共享实例操作你的账号。
 
@@ -71,9 +71,19 @@ Web 版使用服务所在电脑的飞书身份。请使用个人 DSH 实例，�
 
 ### 项目管理
 
-- **查看**　从「项目进度」「风险聚焦」「全部节点」切换视图。点概览数字直达对应列表，按 `/` 或 `⌘/Ctrl + K` 搜索，也可按状态、优先级、风险和「与我相关」筛选。同时有卡点和逾期的节点在风险列表只计一次。
+先用「项目进度」「风险聚焦」「全部节点」选择数据范围，再在右侧切换展示方式。切换时保留搜索、筛选和当前页面中的排期设置。点击右上角「专注模式」可收起工作台导航和概览，按 Esc 退出。
+
+| 视图 | 用法 |
+| --- | --- |
+| 列表 | 展开项目查看进度，点击节点查看详情、复制摘要或编辑。 |
+| 看板 | 按未开始、进行中、有卡点、已结束分列。未结束且填写了卡点的节点只计入「有卡点」。在「显示」中关闭单列后，节点回到各自的飞书状态列。可拖动卡片预填编辑表单，或点击列头加号新建节点。 |
+| 甘特图 | 按项目折叠或展开，切换日、周、月和全览。横条显示开始至预计结束，缺少预计结束时用实际结束。菱形表示单个已知日期，圆点标记实际结束。拖动有完整计划的横条可整体调整起止日期。点击「未排期」补充日期。 |
+| 日历 | 按预计结束、开始或实际结束查看节点。选中日期展开当天清单，点击「未设置」查看缺少对应日期的节点。在预计结束或开始视图中可点击「当天新建」。 |
+
+- **筛选**　按 `/` 或 `⌘/Ctrl + K` 搜索，也可按所属项目、状态、优先级、风险和「与我相关」筛选。「项目进度」按项目状态筛选，可查看活跃项目下已结束的节点。其他两个范围按节点状态筛选。卡点和逾期同时存在时，风险列表只计一次。
+- **拖动**　在看板或甘特图上拖动只会打开修改草稿。把卡片从「有卡点」移到「未开始」或「进行中」会提示清空原说明。请先核对字段，再点击「保存更改」。取消不会写入飞书。触屏或键盘用户可打开节点详情选择「编辑节点」。
 - **编辑**　点击节点，选择「编辑节点」。可修改「节点进度人工说明」「节点当前卡点人工说明」、节点状态、优先级、开始时间、预计结束时间和实际结束时间。日期按天填写。卡点解决后可清空说明。自动生成的「节点进度」只读。
-- **新建**　在对应项目下点「新建节点」，输入名称，按需设置排期和说明。点击「创建节点」会在飞书中新增记录并关联所选项目。
+- **新建**　在对应项目下点「新建节点」，或使用右上角「新建节点」选择所属项目。输入名称，按需设置排期和说明。点击「创建节点」会在飞书中新增记录并关联所选项目。
 - **同步**　只提交本次改动。保存前重新读取要改的字段，发现内容变化会提示核对。保存后回读飞书并更新页面。若结果待确认，请先刷新核对，避免重复创建。飞书端有变更时点「刷新」立即读取，普通加载可复用 60 秒内的缓存。
 
 ### 会话任务
