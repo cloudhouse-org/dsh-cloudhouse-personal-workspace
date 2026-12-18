@@ -52,6 +52,17 @@ export function Avatar({ lead }) {
   return <span className="chw-view-avatar" title={'负责人 · ' + name} aria-label={'负责人 ' + name} data-color={Math.abs(hash) % 6}>{label}</span>
 }
 
+function priorityTone(priority) {
+  if (priority === 'P0') return 'p0'
+  if (priority === 'P1') return 'p1'
+  if (priority === 'P2') return 'p2'
+  return 'none'
+}
+
+export function Priority({ value }) {
+  return value ? <span className="chw-pm-prio" data-prio={priorityTone(value)} title={'优先级 ' + value}>{value}</span> : null
+}
+
 export function StatusMark({ status }) {
   return <span className="chw-lane-mark" data-lane={status} aria-hidden="true">
     {status === '已结束' && <Icon name="check" size={13} />}
@@ -80,9 +91,7 @@ function BoardCard({ node, options, onSelect, onDrag, dragging }) {
       <Icon name="alert" size={13} /><span>{node.blocker}</span>
     </span>}
     <span className="chw-board-meta">
-      {node.priority && <span className="chw-view-priority" data-level={node.priority} title={'优先级 ' + node.priority}>
-        <i /><i /><i />{node.priority}
-      </span>}
+      <Priority value={node.priority} />
       {groups?.length > 0 && <span className="chw-board-tags" title={groups.join(' / ')}>
         <span>{groups[0]}</span>
       </span>}

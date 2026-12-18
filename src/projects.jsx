@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { NodeEditor } from './node-editor.jsx'
 import { Search } from './search.jsx'
-import { BoardOptions, ProjectBoard, ViewSwitcher, boardDefaults } from './project-board.jsx'
+import { BoardOptions, Priority, ProjectBoard, ViewSwitcher, boardDefaults } from './project-board.jsx'
 import { ProjectGantt } from './project-gantt.jsx'
 import { ProjectCalendar } from './project-calendar.jsx'
 import css from './projects.css'
@@ -38,13 +38,6 @@ function statusTone(status) {
   if (status === '已结束' || status === '已关闭') return 'done'
   if (status === '未开始' || status === '已立项（未开始）') return 'pending'
   return 'neutral'
-}
-
-function priorityTone(priority) {
-  if (priority === 'P0') return 'p0'
-  if (priority === 'P1') return 'p1'
-  if (priority === 'P2') return 'p2'
-  return 'none'
 }
 
 function buildNodeSummaryText(node) {
@@ -169,10 +162,6 @@ function NodeDetailDialog({ node, today, onClose, onCopy, onEdit, notice }) {
       </div>
     </div>
   </dialog>
-}
-
-function Priority({ value }) {
-  return value && <span className="chw-pm-prio" data-prio={priorityTone(value)}>{value}</span>
 }
 
 function Status({ value }) {
