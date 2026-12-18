@@ -22,6 +22,9 @@ export function projectsFixture() {
     [3, '文档分类', 3, '12-28'], [3, '清点历史资料', 2],
     [4, '场地申请', 4, '12-30', '', '', '未开始'], [5, '活动复盘', 1, '', '历史说明'],
   ]
+  const starts = [9, 14, 21, 5, 6, 8, 11, null, 2, 1, 3, 9, 6, 18, 7, 23]
+  const finished = { 3: 9, 4: 10, 5: 12, 8: 8, 9: 3, 10: 6, 12: 10, 14: 11 }
+  const december = day => day && '2026-12-' + String(day).padStart(2, '0')
   return normalizeProjectData({
     now: new Date(2026, 11, 17, 14, 36), viewer: { openId: people[0].id, name: people[0].name, canCreate: true, canUpdate: true },
     meta: { nodesTableId: 'tblFixture', baseUrl: 'https://example.invalid/base' },
@@ -34,6 +37,7 @@ export function projectsFixture() {
     nodeRecords: rows.map(([project, name, owner, due, blocker, progress, status], i) => ({
       record_id: 'n' + i, 所属项目: ['p' + project], 节点名称: name, 节点负责人: [people[owner]],
       优先级: 'P' + (i % 3), 节点状态: status || (due ? '进行中' : '已结束'),
+      开始时间: december(starts[i]), 实际结束时间: december(finished[i]),
       节点当前卡点人工说明: blocker, 节点进度: progress, 预计结束时间: due && '2026-' + due,
       节点文档: 'https://example.invalid/node',
     })),

@@ -2,7 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { NodeEditor } from './node-editor.jsx'
 import { Search } from './search.jsx'
+import { BoardOptions, ProjectBoard, ViewSwitcher, boardDefaults } from './project-board.jsx'
+import { ProjectGantt } from './project-gantt.jsx'
+import { ProjectCalendar } from './project-calendar.jsx'
 import css from './projects.css'
+import viewCss from './project-views.css'
 
 const API_PATH = '/api/cloudhouse/projects'
 
@@ -327,6 +331,13 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
   const [error, setError] = useState(null)
 
   const [tab, setTab] = useState('projects')
+  const [layout, setLayout] = useState('list')
+  const [boardOptions, setBoardOptions] = useState(boardDefaults)
+  const [timeline, setTimeline] = useState({ mode: 'fit', folded: {} })
+  const [calendar, setCalendar] = useState({ field: 'dueDate' })
+  const [focused, setFocused] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [projectId, setProjectId] = useState('all')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('active')
   const [priorityFilter, setPriorityFilter] = useState('all')
@@ -379,6 +390,7 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
         return
       }
       if (!payload.viewer?.openId) setOnlyMine(false)
+      setProjectId(id => payload.projects.some(item => item.id === id) ? id : 'all')
       setSelectedId(id => id && payload.nodes.some(node => node.id === id) ? id : null)
       setData(payload)
       setDenied(false)
@@ -404,13 +416,15 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
 
   // Count each view independently, including nodes that have both kinds of risk.
   const filteredNodes = useMemo(() => (data?.nodes || []).filter(node =>
+    (projectId === 'all' || projectId === node.projectId) &&
     (!onlyMine || node.isMine) &&
     (priorityFilter === 'all' || node.priority === priorityFilter) &&
     matchesStatus(node, statusFilter) && matchesRisk(node, risk) && matchesNode(node, words)
-  ), [data, onlyMine, priorityFilter, risk, statusFilter, words])
-  const risks = filteredNodes.filter(n => n.hasBlocker || n.isOverdue)
+  ), [data, projectId, onlyMine, priorityFilter, risk, statusFilter, words])
+  const risks = useMemo(() => filteredNodes.filter(n => n.hasBlocker || n.isOverdue), [filteredNodes])
 
   const filteredProjects = useMemo(() => (data?.projects || []).flatMap(project => {
+    if (projectId !== 'all' && project.id !== projectId) return []
     if (!matchesStatus(project, statusFilter) || (onlyMine && !project.isMine)) return []
     const projectMatches = matchesSearch([
       project.name, project.lead?.name, project.status, project.category, project.priority,
@@ -424,11 +438,26 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
     )
     if (!nodes.length && (!priorityMatches || !projectMatches || risk !== 'all')) return []
     return [{ project, nodes }]
-  }), [data, onlyMine, priorityFilter, risk, statusFilter, words])
+  }), [data, projectId, onlyMine, priorityFilter, risk, statusFilter, words])
+
+  // The scope and the presentation are independent. In the project scope, include
+  // completed children even when the list folds them under a project header.
+  const viewNodes = useMemo(() => tab === 'projects' ? filteredProjects.flatMap(item => item.nodes)
+    : tab === 'blockers' ? risks : filteredNodes, [tab, filteredProjects, risks, filteredNodes])
+  const projectOptions = useMemo(() => ({
+    all: '全部项目', ...Object.fromEntries((data?.projects || []).map(project => [project.id, project.name])),
+  }), [data])
 
   const summary = data?.summary
   const canUpdate = data?.viewer?.canUpdate && !denied && !loading && !error
   const canCreate = data?.viewer?.canCreate && !denied && !loading && !error
+  const create = canCreate && data.projects.length ? draft => setEditor({
+    project: data.projects.find(item => item.id === projectId), ...draft,
+  }) : null
+  const viewProps = {
+    nodes: viewNodes, today: data?.today, projects: data?.projects, onSelect: selectNode, onCreate: create,
+    onEdit: canUpdate ? (node, draft) => setEditor({ node, ...draft }) : null,
+  }
   function saved({ data: result, id }, creating) {
     setData(result)
     onSummaryChange?.(result.summary)
@@ -442,13 +471,15 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
     blockers: summary.blockedNodes > 0 || summary.overdueNodes > 0,
     nodes: summary.totalNodes > 0,
   }[tab]
-  const hasFilters = Boolean(words.length || statusFilter !== 'active' || onlyMine || risk !== 'all' || priorityFilter !== 'all')
+  const filterCount = [projectId !== 'all', statusFilter !== 'active', onlyMine, risk !== 'all', priorityFilter !== 'all'].filter(Boolean).length
+  const hasFilters = Boolean(words.length || filterCount)
   const isOpen = ({ project }, index) => expandedIds[project.id] ?? (index === 0 || Boolean(words.length) || risk !== 'all')
   const allOpen = filteredProjects.every(isOpen)
 
   function reset(status = 'active', nextRisk = 'all') {
     revealResults()
     setStatusFilter(status)
+    setProjectId('all')
     setRisk(nextRisk)
     setPriorityFilter('all')
     setOnlyMine(false)
@@ -478,8 +509,13 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
     ['overdue', '已逾期节点', summary.overdueNodes, '涉及 ' + affected.overdue + ' 个项目', 'blockers', 'active', 'overdue'],
   ]
 
-  return <div className="chw-page chw-pm">
-    <style>{css}</style>
+  return <div className="chw-page chw-pm" data-layout={layout} data-focus={focused}
+    onKeyDown={event => {
+      if (focused && event.key === 'Escape' && !event.target.closest('dialog, input, select, .chw-board-settings')) {
+        setFocused(false)
+      }
+    }}>
+    <style>{css + viewCss}</style>
     <header className="chw-pm-head">
       <h1>项目管理</h1>
       <div className="chw-pm-sync">
@@ -491,8 +527,13 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
         {data?.meta?.baseUrl && <a className="chw-btn chw-btn-ghost" href={data.meta.baseUrl} target="_blank" rel="noreferrer">
           飞书原表<Icon name="external" size={14} />
         </a>}
-        <button className="chw-btn" disabled={loading} onClick={() => loadData(true)}>
+        <button className={'chw-btn' + (create ? ' chw-btn-ghost' : '')} disabled={loading} onClick={() => loadData(true)}>
           <Icon name="refresh" size={15} />{loading && data ? '刷新中' : '刷新'}
+        </button>
+        <button className="chw-btn chw-btn-ghost chw-view-focus" aria-pressed={focused}
+          aria-label={focused ? '退出专注模式' : '专注模式'} title={focused ? '退出专注模式 (Esc)' : '专注模式 · 隐藏导航和概览'}
+          onClick={() => setFocused(!focused)}>
+          <Icon name={focused ? 'compact' : 'expand'} size={17} />
         </button>
       </div>
     </header>
@@ -526,18 +567,29 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
 
       <div className="chw-pm-tools" ref={toolbar}>
         <div className="chw-pm-switch">
-          <div className="chw-pm-tabs" role="group" aria-label="视图切换">
+          <div className="chw-pm-tabs" role="group" aria-label="数据范围">
             {[['projects', '项目进度'], ['blockers', '风险聚焦'], ['nodes', '全部节点']].map(([id, label]) =>
               <button key={id} aria-pressed={tab === id} onClick={() => { revealResults(); setTab(id) }}>
                 {label}<span>{counts[id]}</span>
               </button>)}
           </div>
-          <Search label="搜索项目、节点、负责人或卡点" placeholder="搜项目、节点、负责人或卡点"
-            value={query} update={change(setQuery)} count={counts[tab]} />
+          <div className="chw-view-actions">
+            <ViewSwitcher value={layout} onChange={next => { revealResults(); setLayout(next) }} />
+            {create && <button className="chw-btn" onClick={() => create()}><Icon name="plus" size={16} />新建节点</button>}
+          </div>
         </div>
-        <div className="chw-pm-filters">
+        <div className="chw-pm-filters" data-expanded={filtersOpen}>
+          <Search label="搜索项目、节点、负责人或卡点" placeholder="搜索项目、节点或负责人"
+            value={query} update={change(setQuery)} count={layout === 'list' ? counts[tab] : viewNodes.length} />
+          <button className="chw-filter-toggle" aria-expanded={filtersOpen} data-active={filterCount > 0}
+            onClick={() => setFiltersOpen(!filtersOpen)}>
+            <Icon name="sliders" size={15} />筛选{filterCount > 0 && ' ' + filterCount}
+          </button>
+          <Filter label="所属项目筛选" value={projectId} active={projectId !== 'all'} change={change(setProjectId)} options={projectOptions} />
           <Filter label="状态筛选" value={statusFilter} active={statusFilter !== 'active'} change={change(setStatusFilter)}
-            options={{ active: '活跃', '进行中': '进行中', '未开始': '未开始', '已结束': '已结束', all: '全部状态' }} />
+            options={tab === 'projects'
+              ? { active: '活跃项目', '进行中': '进行中项目', '未开始': '未开始项目', '已结束': '已结束项目', all: '全部状态' }
+              : { active: '活跃节点', '进行中': '进行中', '未开始': '未开始', '已结束': '已结束', all: '全部状态' }} />
           <Filter label="优先级筛选" value={priorityFilter} active={priorityFilter !== 'all'} change={change(setPriorityFilter)}
             options={{ all: '优先级', P0: 'P0', P1: 'P1', P2: 'P2' }} />
           <Filter label="风险筛选" value={risk} active={risk !== 'all'} change={change(setRisk)}
@@ -546,20 +598,25 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
             <Icon name={onlyMine ? 'check' : 'user'} size={15} />与我相关
           </button>}
           {hasFilters && <button className="chw-pm-reset" onClick={() => reset()}>重置</button>}
-          {tab === 'projects' && filteredProjects.length > 1 && <button className="chw-pm-fold" data-open={allOpen}
+          {layout === 'board' && <BoardOptions options={boardOptions} change={setBoardOptions} />}
+          {layout === 'list' && tab === 'projects' && filteredProjects.length > 1 && <button className="chw-pm-fold" data-open={allOpen}
             onClick={() => setExpandedIds(Object.fromEntries(filteredProjects.map(({ project }) => [project.id, !allOpen])))}>
             <Icon name="chevron" size={14} />{allOpen ? '全部收起' : '全部展开'}
           </button>}
         </div>
       </div>
 
-      {!counts[tab] ? <div className="chw-empty">
+      {(!counts[tab] || (layout !== 'list' && !viewNodes.length)) ? <div className="chw-empty">
         <Icon name={hasFilters ? 'search' : tab === 'blockers' ? 'check' : 'projects'} size={24} />
-        <strong>{hasFilters ? '没有匹配的结果' : tab === 'blockers' ? '当前没有卡点或逾期节点'
+        <strong>{counts[tab] && !viewNodes.length ? '这些项目还没有节点'
+          : hasFilters ? '没有匹配的结果' : tab === 'blockers' ? '当前没有卡点或逾期节点'
           : (hasRecords ? '暂无活跃' : '暂无') + (tab === 'projects' ? '项目' : '节点')}</strong>
         {hasFilters && <button className="chw-btn chw-btn-ghost" onClick={() => reset()}>重置筛选</button>}
         {!hasFilters && hasRecords && <button className="chw-btn chw-btn-ghost" onClick={() => reset('all')}>查看全部状态</button>}
-      </div> : <section className="chw-pm-list">
+      </div> : layout === 'board' ? <ProjectBoard {...viewProps} options={boardOptions} />
+        : layout === 'gantt' ? <ProjectGantt {...viewProps} view={timeline} update={setTimeline} />
+        : layout === 'calendar' ? <ProjectCalendar {...viewProps} view={calendar} update={setCalendar} />
+        : <section className="chw-pm-list">
         {tab === 'projects' && filteredProjects.map((item, index) => <ProjectCard
           key={item.project.id} {...item} today={data.today} expanded={isOpen(item, index)}
           foldDone={statusFilter === 'active' && !words.length && risk === 'all' && priorityFilter === 'all'}
@@ -581,7 +638,7 @@ export function ProjectsView({ onCopy, onSummaryChange, onAccount }) {
       </section>}
     </>}
 
-    {editor ? <NodeEditor {...editor} viewer={data.viewer} tableId={data.meta.nodesTableId}
+    {editor ? <NodeEditor {...editor} projects={data.projects} viewer={data.viewer} tableId={data.meta.nodesTableId}
       onClose={() => setEditor(null)} onSaved={saved}
       onRefresh={() => { setEditor(null); setSelectedId(null); loadData(true) }}
       onDenied={() => setDenied(true)} />

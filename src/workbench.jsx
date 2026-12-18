@@ -420,7 +420,8 @@ function Dialog({ state, dismiss, decide, onCopied, slotIds, onUpdateQuickIds })
         </div>)}</dl>
 
         <p>报销支持 PDF、图片、ZIP 和文件夹。提交前会核对项目、金额和重复记录。只想核对发票或导出工时，请选择「发票查重」或「考勤汇总」。</p>
-        <p>请在「环境与账号」连接飞书。项目管理会读取项目，点击保存或创建节点后同步至飞书。报销提取需要 Python 和 pdftotext，导出考勤表需要 openpyxl。</p>
+        <p>在「环境与账号」连接飞书后，打开「项目管理」切换列表、看板、甘特图和日历。拖动卡片或排期条会打开编辑草稿，点击保存或创建节点后才同步至飞书。</p>
+        <p>报销提取需要 Python 和 pdftotext，导出考勤表需要 openpyxl。</p>
       </>}
 
       {state.kind === 'conflict' && <>
