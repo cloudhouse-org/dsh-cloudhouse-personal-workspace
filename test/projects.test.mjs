@@ -209,11 +209,19 @@ test('createProjectLoader enriches unique user avatars with cache and fallback',
       await writeFile(target, JSON.stringify(row) + '\n', 'utf8')
       return { stdout: JSON.stringify({ has_more: false, records_count: 1 }) }
     }
-    if (args[0] === 'contact' && args[1] === '+get-user') {
-      const id = args[args.indexOf('--user-id') + 1]
-      avatarCalls.push(id)
-      if (id === 'ou_u2') throw new Error('permission denied')
-      return { stdout: JSON.stringify({ ok: true, data: { user: { avatar_thumb: 'https://s1-imfile.feishucdn.com/avatar-u1.webp' } } }) }
+    if (args[0] === 'api' && args[1] === 'GET' && args[2] === '/open-apis/contact/v3/users/batch') {
+      const params = JSON.parse(args[args.indexOf('--params') + 1])
+      avatarCalls.push(...params.user_ids)
+      return {
+        stdout: JSON.stringify({
+          ok: true,
+          data: {
+            items: [
+              { open_id: 'ou_u1', avatar: { avatar_72: 'https://s1-imfile.feishucdn.com/avatar-u1.webp' } },
+            ],
+          },
+        }),
+      }
     }
     throw new Error('Unexpected args: ' + args.join(' '))
   }
