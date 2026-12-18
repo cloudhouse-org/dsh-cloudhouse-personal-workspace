@@ -1,6 +1,6 @@
 {
   "name": "dsh-cloudhouse-personal-workspace",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "在 DeepSeek Harness 中查看和编辑飞书项目节点，启动报销、考勤、知识库及开发文档任务。",
   "type": "module",

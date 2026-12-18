@@ -233,7 +233,7 @@
   font-size: 2.35rem; font-weight: 200; letter-spacing: -.03em; line-height: 1.12;
   color: var(--ink);
 }
-.chw h1[data-no-eyebrow="true"] { margin-top: 0; }
+.chw h1[data-no-eyebrow="true"] { margin-top: 34px; }
 .chw .chw-head p { margin-top: 8px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.6; }
 
 .chw .chw-search {

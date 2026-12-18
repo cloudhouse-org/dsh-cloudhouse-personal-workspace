@@ -2,7 +2,7 @@
 
 在 DeepSeek Harness 侧栏通过列表、看板、甘特图和日历跟进飞书项目，编辑节点和排期，也可打开报销、考勤、知识库和开发文档任务草稿。
 
-**[下载 v0.3.1 安装包](https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/tag/v0.3.1)**　按运行 DSH 的操作系统选 ZIP。安装包自带飞书 CLI，首次使用请进入「环境与账号」扫码。GitHub 自动生成的 Source code 是开发源码。
+**[下载 v0.3.2 安装包](https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace/releases/tag/v0.3.2)**　按运行 DSH 的操作系统选 ZIP。安装包自带飞书 CLI，首次使用请进入「环境与账号」扫码。GitHub 自动生成的 Source code 是开发源码。
 
 **文档**　[任务与模板](#使用) · [技能来源](https://github.com/cloudhouse-org/cloudhouse-skill) · [DSH 桌面版插件说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md#bundled-command-runtime)
 
@@ -25,7 +25,7 @@
 ### macOS 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后按 ⌘Q 完全退出。
-2. 解压 `cloudhouse-workbench-0.3.1-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
+2. 解压 `cloudhouse-workbench-0.3.2-macOS.zip`。保留同目录的 `.tgz`，双击 `安装大云屋工作台.command`。
 3. 看到“安装完成”后重新打开应用，从侧栏进入「大云屋工作台」。如果之前取消过固定，可在「更多」中找到它。
 
 也可在解压后的目录运行以下命令。脚本会校验包，把副本存入 DSH 主目录的 `plugin-packages`，再调用应用自带的 CLI。无需另装 Node.js。如应用不在默认“应用程序”目录，可用 `DSH_APP` 指定路径。
@@ -37,7 +37,7 @@ sh ./安装大云屋工作台.command
 ### Windows 桌面版
 
 1. 打开一次 DeepSeek Harness，等主界面加载后，**右键系统托盘中的 DeepSeek Harness 图标选择「退出 DeepSeek Harness」**（仅点击窗口右上角 `×` 会最小化到托盘，不会退出应用）。
-2. 完整解压 `cloudhouse-workbench-0.3.1-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
+2. 完整解压 `cloudhouse-workbench-0.3.2-Windows.zip`。保留解压目录结构（`.tgz` 与 `scripts/`），双击 `安装大云屋工作台.bat`。
 3. 看到“安装完成”后重新打开 DeepSeek Harness，从侧栏进入「大云屋工作台」。
 
 脚本会自动从注册表和默认安装目录探测内置命令（`resources\runtime\cli\bin\dsh.cmd`），校验包并写入 `%USERPROFILE%\.dsh\plugin-packages` 持久化缓存。无需另装 Node.js。如自定义了安装目录，可先设置环境变量 `DSH_DESKTOP_DIR` 后运行。
@@ -48,9 +48,9 @@ sh ./安装大云屋工作台.command
 
 | 系统 | 安装包 | 安装命令 |
 | --- | --- | --- |
-| macOS | `cloudhouse-workbench-0.3.1-macOS.zip` | `sh ./安装大云屋工作台.command web` |
-| Windows | `cloudhouse-workbench-0.3.1-Windows.zip` | `.\安装大云屋工作台-Web.bat` |
-| Linux | `cloudhouse-workbench-0.3.1-Linux-Web.zip` | `sh ./install-web.sh` |
+| macOS | `cloudhouse-workbench-0.3.2-macOS.zip` | `sh ./安装大云屋工作台.command web` |
+| Windows | `cloudhouse-workbench-0.3.2-Windows.zip` | `.\安装大云屋工作台-Web.bat` |
+| Linux | `cloudhouse-workbench-0.3.2-Linux-Web.zip` | `sh ./install-web.sh` |
 
 Web 版使用服务所在电脑的飞书身份。请使用个人 DSH 实例，避免让其他人通过共享实例操作你的账号。
 
