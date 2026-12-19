@@ -88,7 +88,7 @@ test('提交写入申报人与实际申报人，并把发票上传到发票字�
     报销状态: ['申请中'],
     发票号码: '26312000000198456721',
   }] }])
-  assert.deepEqual(uploads, [{ field: '发票', file: '0-invoice.png' }])
+  assert.deepEqual(uploads, [{ field: '发票', file: join('0', 'invoice.png') }])
 })
 
 test('重复发票号码在写入前被拦截', async () => {
