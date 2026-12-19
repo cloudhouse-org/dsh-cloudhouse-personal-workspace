@@ -6,6 +6,7 @@ import { Search } from './search.jsx'
 import { AccountView } from './account.jsx'
 import { request } from './project-api.js'
 import { ProjectsView } from './projects.jsx'
+import { ExpensesView } from './expenses.jsx'
 import logo from './assets/cloudhouse.svg'
 import art from './assets/tasks.webp'
 import css from './workbench.css'
@@ -58,6 +59,11 @@ function Navigation({ category, select, help, projectSummary, account, viewerNam
           : <span className="chw-nav-count" aria-hidden="true">{projectSummary.activeProjects}</span>)}
       </button>
 
+      <button className="chw-nav-item" data-view="expenses" aria-current={category === 'expenses' ? 'page' : undefined} onClick={() => select('expenses')}>
+        <Icon name="finance" size={15} />
+        <span className="chw-nav-label">项目报销</span>
+      </button>
+
       <span className="chw-caption">功能分类</span>
       {categories.map(item => <button
         key={item.id}
@@ -87,7 +93,7 @@ function Navigation({ category, select, help, projectSummary, account, viewerNam
           rel="noreferrer"
           title={`点击前往 GitHub 下载 v${updateInfo.latest}`}
         >发现 v{updateInfo.latest}</a>
-          : category !== 'projects' && category !== 'account' && <span className="chw-meta-pill">草稿模式</span>}
+          : category !== 'projects' && category !== 'expenses' && category !== 'account' && <span className="chw-meta-pill">草稿模式</span>}
       </div>
       {(viewerName || (account && account !== 'connected')) && <button
         className={'chw-footer-user' + (viewerName ? '' : ' chw-footer-user-warn')}
@@ -97,7 +103,7 @@ function Navigation({ category, select, help, projectSummary, account, viewerNam
         <Icon name="user" size={13} />
         <span>{viewerName || '未登录飞书'}</span>
       </button>}
-      {category !== 'account' && category !== 'projects' && <div className="chw-draft-note">
+      {category !== 'account' && category !== 'projects' && category !== 'expenses' && <div className="chw-draft-note">
         <Icon name="shield" size={13} />
         <span>填入草稿，发送前确认</span>
       </div>}
@@ -620,7 +626,7 @@ export function Workbench({ scheme, launch }) {
           onCopy={copyMessage}
           onSummaryChange={setProjectSummary}
           onViewerChange={name => { if (name) setViewerName(name) }}
-        /> : <div className="chw-page">
+        /> : category === 'expenses' ? <ExpensesView onAccount={() => select('account')} /> : <div className="chw-page">
           <header className="chw-head">
             <div className="chw-head-copy">
               {current && <button

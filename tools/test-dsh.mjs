@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { inspectProjects } from './test-projects-ui.mjs'
+import { inspectExpenses } from './test-expenses-ui.mjs'
 import { tasks, categories } from '../src/catalog.js'
 
 const root = await mkdtemp(join(tmpdir(), 'cloudhouse-dsh-'))
@@ -422,6 +423,8 @@ try {
   await inspectLayout()
   step = '项目管理'
   await inspectProjects({ page, capture, pause, button })
+  step = '项目报销'
+  await inspectExpenses({ page, capture, pause, button })
   await inspectControls()
   await inspectLaunch()
   assert.deepEqual(errors, [])

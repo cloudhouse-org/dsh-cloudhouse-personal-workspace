@@ -160,12 +160,13 @@ test('createProjectLoader executes lark-cli with --as user, caches results and r
   }
 
   const loader = createProjectLoader({ runner, cacheTtlMs: 60_000 })
-  let registeredRoute
+  const registeredRoutes = []
   registerProjectRoutes({
-    connection: { fetch: { register: route => { registeredRoute = route } } },
+    connection: { fetch: { register: route => { registeredRoutes.push(route) } } },
   }, loader)
 
-  assert.equal(registeredRoute.path, PROJECTS_API_PATH)
+  const registeredRoute = registeredRoutes.find(route => route.path === PROJECTS_API_PATH)
+  assert.ok(registeredRoute, 'projects route is registered')
   assert.deepEqual(registeredRoute.methods, ['GET', 'POST'])
 
   const res1 = await registeredRoute.fetch(new Request('http://127.0.0.1/api/cloudhouse/projects'))
