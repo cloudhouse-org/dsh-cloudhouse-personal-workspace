@@ -102,6 +102,14 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   await button('识别票面').click()
   await panel.locator('.chw-exp-err').filter({ hasText: '服务器不接受该文件格式' }).waitFor()
 
+  // 宿主网关的会话门禁和体积限制回纯文本而非 JSON，解析必须容错而不是抛语法错误。
+  await page.unroute('**/api/cloudhouse/expenses/recognize')
+  await page.route('**/api/cloudhouse/expenses/recognize', route =>
+    route.fulfill({ contentType: 'text/plain', body: 'unauthorized' }))
+  await button('识别票面').click()
+  await panel.locator('.chw-exp-err').filter({ hasText: '工作台返回 200' }).waitFor()
+  assert.equal(await panel.locator('.chw-exp-err').innerText().then(t => t.includes('is not valid JSON')), false)
+
   // 未配置凭证时给出提示且禁用识别
   status = { ok: true, configured: false }
   await button('项目报销').click()
