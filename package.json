@@ -21,6 +21,8 @@
     "lib/projects.js",
     "lib/account.js",
     "lib/node-writes.js",
+    "lib/expense-service.js",
+    "lib/expense-writes.js",
     "lib/lark-runtime.js",
     "dist/client.js",
     "dist/skills.json",

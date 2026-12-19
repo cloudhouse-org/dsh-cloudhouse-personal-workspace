@@ -111,7 +111,20 @@ Web 版使用服务所在电脑的飞书身份。请使用个人 DSH 实例，�
 
 项目管理默认连接大云屋项目管理多维表格。要更换数据源，可在启动 DSH 前设置 `CLOUDHOUSE_PROJECT_BASE_URL` 为同结构的飞书 Base 链接，需包含「项目表」和「项目节点表」。
 
-项目读写固定使用当前飞书用户身份（`--as user`）。扫码登录请求 `base:table:read`、`base:field:read`、`base:record:read`、`base:record:update`、`base:record:create`。凭据由本机飞书 CLI 管理。没有相应授权时隐藏创建或编辑入口，实际可写范围仍由飞书的表格和字段权限决定。
+项目读写固定使用当前飞书用户身份（`--as user`）。扫码登录请求 `base:table:read`、`base:field:read`、`base:record:read`、`base:record:update`、`base:record:create` 与 `drive:file:upload`（报销附件上传所需）。凭据由本机飞书 CLI 管理。没有相应授权时隐藏创建或编辑入口，实际可写范围仍由飞书的表格和字段权限决定。
+
+### 项目报销面板
+
+侧栏「项目报销」提供 UI 驱动的报销：上传发票图片或 PDF、识别票面、选择所属项目、写入飞书「项目报销」表并触发小云通知。识别由服务端完成，模型密钥不落到本机。
+
+| 环境变量 | 说明 |
+|---|---|
+| `CLOUDHOUSE_AGENT_BASE_URL` | 识别服务地址，默认 `https://cloudhouse.com.cn/cloudhouse-agent` |
+| `CLOUDHOUSE_AGENT_TOKEN_FILE` | 0600 权限的插件凭证文件，优先于下一项 |
+| `CLOUDHOUSE_AGENT_TOKEN` | 插件凭证明文，仅用于本地调试 |
+| `CLOUDHOUSE_REIMBURSEMENT_TABLE_ID` | 报销表 ID，默认 `tbl4LE0c5NcmV4xP` |
+
+未配置凭证时面板仍可上传并手动填写，只是无法自动识别。PDF 由本机 `pdftoppm` 转成图片后再送识别，缺少 poppler 时请改传图片。提交前会按「发票号码」查重，该字段不存在时自动跳过号码级查重。
 
 其余任务只填写 DSH 输入框，发送由你决定。发送后模型按 Skill 流程调用工具。
 
