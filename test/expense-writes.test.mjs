@@ -35,7 +35,7 @@ function input(overrides = {}) {
   }
 }
 
-function fixture({ duplicates = [], uploadFails = false, schema: schemaOverride } = {}) {
+function fixture({ duplicates = [], uploadFails = false, schema: schemaOverride, readbackRow } = {}) {
   const submitted = []
   const uploads = []
   const snapshot = {
@@ -65,7 +65,7 @@ function fixture({ duplicates = [], uploadFails = false, schema: schemaOverride 
         assert.equal(args[args.indexOf('--format') + 1], 'json')
         return { stdout: JSON.stringify({ data: {
           fields: ['金额', '报销内容'],
-          data: [[1280.5, '技术服务费（广州市测试科技有限公司/1280.50）']],
+          data: [readbackRow ?? [1280.5, '技术服务费（广州市测试科技有限公司/1280.50）']],
         } }) }
       }
       throw new Error('Unexpected args: ' + args.join(' '))
@@ -141,4 +141,28 @@ test('报销状态缺少「申请中」选项时拒绝写入', async () => {
   })
   await assert.rejects(submit(input()), { code: 'invalid_edit' })
   assert.deepEqual(submitted, [])
+})
+
+test('常见浮点两位小数金额（如 1.15、2.3、19.99）和字符串金额正常通过', async () => {
+  for (const amount of [1.15, 2.3, 19.99]) {
+    const content = `技术服务费（广州市测试科技有限公司/${amount.toFixed(2)}）`
+    const { submit } = fixture({ readbackRow: [amount, content] })
+    const result = await submit(input({ invoice: { ...invoice, totalAmount: amount } }))
+    assert.equal(result.amount, amount)
+    assert.equal(result.content, content)
+  }
+  const { submit: submitString } = fixture()
+  const res = await submitString(input({ invoice: { ...invoice, totalAmount: '1280.50' } }))
+  assert.equal(res.amount, 1280.5)
+  assert.equal(res.content, '技术服务费（广州市测试科技有限公司/1280.50）')
+})
+
+test('空金额被拒绝，不按 0 提交；特殊文件名 .. 被净化', async () => {
+  const { submit } = fixture()
+  await assert.rejects(submit(input({ invoice: { ...invoice, totalAmount: null } })), { code: 'invalid_edit' })
+  await assert.rejects(submit(input({ invoice: { ...invoice, totalAmount: '' } })), { code: 'invalid_edit' })
+
+  const { submit: submitDots, uploads } = fixture()
+  await submitDots(input({ files: [{ name: '..', base64: Buffer.from('fake').toString('base64'), kind: 'invoice' }] }))
+  assert.deepEqual(uploads, [{ field: '发票', file: join('0', 'file') }])
 })

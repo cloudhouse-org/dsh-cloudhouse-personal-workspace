@@ -105,13 +105,18 @@ export function ExpensesView({ onAccount }) {
         name: file.name,
         mime: file.type || 'application/octet-stream',
         size: file.size,
-        base64: await readBase64(file),
+        base64: await readBase64(file).catch(() => null),
         kind: 'invoice',
       })
     }
-    if (!next.length) return
+    const valid = next.filter(item => {
+      if (item.base64) return true
+      setError(`读取「${item.name}」失败，请重试。`)
+      return false
+    })
+    if (!valid.length) return
     setFiles(prev => {
-      const merged = [...prev, ...next]
+      const merged = [...prev, ...valid]
       // Only the first invoice is recognized; the rest default to supporting material.
       let seenInvoice = false
       return merged.map(item => {
@@ -162,7 +167,9 @@ export function ExpensesView({ onAccount }) {
   }, [files, invoice, invoiceFile, projectId, viewerId])
 
   const update = (key, value) => setInvoice(prev => ({ ...prev, [key]: value }))
-  const canSubmit = Boolean(invoiceFile && projectId && Number.isFinite(Number(invoice.totalAmount)) && !submitting)
+  const rawTotal = invoice.totalAmount
+  const hasAmount = rawTotal !== null && rawTotal !== undefined && String(rawTotal).trim() !== '' && Number.isFinite(Number(rawTotal))
+  const canSubmit = Boolean(invoiceFile && projectId && hasAmount && !submitting)
 
   if (loading) return <div className="chw-exp"><style>{css}</style><p className="chw-exp-note">正在加载报销环境…</p></div>
   if (loadError) {
@@ -254,7 +261,7 @@ export function ExpensesView({ onAccount }) {
           <span>价税合计</span>
           <input
             value={invoice.totalAmount ?? ''}
-            onChange={event => update('totalAmount', event.target.value === '' ? null : Number(event.target.value))}
+            onChange={event => update('totalAmount', event.target.value)}
             inputMode="decimal"
           />
         </label>
