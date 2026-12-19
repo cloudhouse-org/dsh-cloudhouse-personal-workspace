@@ -35,7 +35,7 @@ function input(overrides = {}) {
   }
 }
 
-function fixture({ duplicates = [], uploadFails = false } = {}) {
+function fixture({ duplicates = [], uploadFails = false, schema: schemaOverride } = {}) {
   const submitted = []
   const uploads = []
   const snapshot = {
@@ -45,7 +45,7 @@ function fixture({ duplicates = [], uploadFails = false } = {}) {
   }
   const submit = createExpenseWriter({
     load: async ({ refresh }) => { assert.ok(refresh); return snapshot },
-    getSchema: async () => schema,
+    getSchema: async () => schemaOverride ?? schema,
     async runner(args, { cwd } = {}) {
       assert.equal(args[args.indexOf('--as') + 1], 'user')
       if (args[1] === '+record-search') {
@@ -119,4 +119,26 @@ test('相同 requestId 重放返回首次结果而不重复写入', async () => 
   assert.equal(second.replayed, true)
   assert.equal(second.recordId, first.recordId)
   assert.equal(submitted.length, 1)
+})
+
+test('报销表缺少必需字段时拒绝写入而不是猜字段名', async () => {
+  const { submit, submitted } = fixture({ schema: schema.filter(field => field.name !== '实际申报人') })
+  await assert.rejects(submit(input()), { code: 'schema_mismatch' })
+  assert.deepEqual(submitted, [])
+})
+
+test('所属项目关联的不是项目表时拒绝写入', async () => {
+  const { submit, submitted } = fixture({
+    schema: schema.map(field => field.name === '所属项目' ? { ...field, link_table: 'tblOther' } : field),
+  })
+  await assert.rejects(submit(input()), { code: 'invalid_edit' })
+  assert.deepEqual(submitted, [])
+})
+
+test('报销状态缺少「申请中」选项时拒绝写入', async () => {
+  const { submit, submitted } = fixture({
+    schema: schema.map(field => field.name === '报销状态' ? { ...field, options: [{ name: '已拨款' }] } : field),
+  })
+  await assert.rejects(submit(input()), { code: 'invalid_edit' })
+  assert.deepEqual(submitted, [])
 })
