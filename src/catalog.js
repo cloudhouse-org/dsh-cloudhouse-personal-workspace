@@ -16,9 +16,9 @@ export const categories = [
   {
     id: 'attendance', name: '团队考勤', skill: 'cloudhouse-attendance-push',
     primary: {
-      id: 'push', title: '考勤推送', description: '汇总上周工时，分批确认并推送。',
+      id: 'push', title: '考勤推送', description: '汇总上周工时，一次确认后统一推送。',
       keywords: '上周 消息 卡片 通知 打卡 kaoqin',
-      template: '准备上周考勤推送。先核对规则、名单和工时，各环节按样板逐次审批。\n考勤规则链接（选填）：\n名册链接或人员范围（选填）：',
+      template: '准备上周考勤推送。先核对规则、名单和工时，四类样板一次性确认后统一推送。\n考勤规则链接（选填）：\n名册链接或人员范围（选填）：',
     },
     secondary: {
       id: 'summary', title: '考勤汇总', description: '导出每周工时表',
