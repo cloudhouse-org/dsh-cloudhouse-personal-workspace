@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, writeFile, copyFile, chmod, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile, copyFile, chmod, rm, readdir } from 'node:fs/promises'
 import { join, resolve, dirname, basename } from 'node:path'
 
 const pkg = JSON.parse(await readFile('package.json', 'utf8'))
@@ -40,6 +40,18 @@ function renderTemplate(template, replacements) {
   return output
 }
 
+// npm pack drops symlinked content, which would ship a plugin without its skills.
+async function assertBundled(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isSymbolicLink()) {
+      throw new Error('技能仍是软链接，npm pack 会丢弃其内容。先运行 npm run sync:skills：' + path)
+    }
+    if (entry.isDirectory()) await assertBundled(path)
+  }
+}
+
+await assertBundled('skills')
 await mkdir(join(files, 'scripts'), { recursive: true })
 const file = execFileSync(npmBin, ['pack', '--silent', '--ignore-scripts',
   '--cache', '.local/npm-cache', '--pack-destination', files], { encoding: 'utf8' }).trim()
