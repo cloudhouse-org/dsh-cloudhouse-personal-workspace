@@ -59,6 +59,9 @@ export function ExpensesView({ onAccount }) {
   const [viewerName, setViewerName] = useState('')
   const [configured, setConfigured] = useState(true)
   const [authMode, setAuthMode] = useState('none')
+  const [authUser, setAuthUser] = useState(null)
+  const [cloudFlow, setCloudFlow] = useState(null)
+  const [cloudBusy, setCloudBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [files, setFiles] = useState([])
@@ -83,6 +86,7 @@ export function ExpensesView({ onAccount }) {
         if (cancelled) return
         setConfigured(Boolean(status.configured))
         setAuthMode(status.mode || (status.configured ? 'plugin_token' : 'none'))
+        setAuthUser(status.user || null)
         setProjects(Array.isArray(data.projects) ? data.projects : [])
         setViewerId(data.viewer?.openId || '')
         setViewerName(data.viewer?.name || '')
@@ -93,6 +97,57 @@ export function ExpensesView({ onAccount }) {
       }
     })()
     return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    const flowId = cloudFlow?.flowId
+    if (!flowId || cloudFlow?.status !== 'waiting') return
+    let timer
+    let disposed = false
+    async function poll() {
+      try {
+        const res = await request('expenses/auth', { action: 'poll', flowId })
+        if (disposed) return
+        if (res.status === 'done') {
+          setCloudFlow(null)
+          setConfigured(true)
+          setAuthMode('cloud_session')
+          setAuthUser(res.user || null)
+          return
+        }
+        if (res.status === 'expired') {
+          setCloudFlow(null)
+          setError('飞书授权已过期，请重新点击授权。')
+          return
+        }
+        timer = setTimeout(poll, 1600)
+      } catch (err) {
+        if (!disposed) {
+          setCloudFlow(null)
+          setError(err.message || '授权状态查询失败，请重试。')
+        }
+      }
+    }
+    timer = setTimeout(poll, 1400)
+    return () => { disposed = true; clearTimeout(timer) }
+  }, [cloudFlow?.flowId, cloudFlow?.status])
+
+  const startCloudAuth = useCallback(async () => {
+    setCloudBusy(true)
+    setError('')
+    try {
+      const res = await request('expenses/auth', { action: 'start' })
+      setCloudFlow({ flowId: res.flowId, url: res.url, qr: res.qr || '', status: 'waiting' })
+    } catch (err) {
+      setError([err.message, err.hint].filter(Boolean).join(' '))
+    } finally {
+      setCloudBusy(false)
+    }
+  }, [])
+
+  const cancelCloudAuth = useCallback(async () => {
+    setCloudFlow(null)
+    await request('expenses/auth', { action: 'cancel' }).catch(() => {})
   }, [])
 
   const invoiceFile = useMemo(() => files.find(f => f.kind === 'invoice') || files[0] || null, [files])
@@ -243,7 +298,9 @@ export function ExpensesView({ onAccount }) {
   }
 
   const ocrStatusLabel = configured
-    ? (authMode === 'feishu_user' ? '飞书身份 OCR 就绪' : '识别服务已就绪')
+    ? (authMode === 'cloud_session'
+      ? `识别已就绪${authUser?.name ? ' · ' + authUser.name : ''}`
+      : authMode === 'feishu_user' ? '飞书身份 OCR 就绪' : '识别服务已就绪')
     : '识别服务未配置'
 
   if (loading) {
@@ -312,11 +369,30 @@ export function ExpensesView({ onAccount }) {
       </div>
     </section>}
 
-    {!configured && <div className="chw-exp-banner" role="status">
+    {!configured && !cloudFlow && <div className="chw-exp-banner" role="status">
       <Icon name="alert" size={16} />
-      <span className="chw-exp-banner-text">尚未配置发票识别服务凭证，发票仍可上传并手动填写，但无法自动识别。</span>
-      {onAccount && <button className="chw-btn chw-btn-ghost chw-btn-sm" onClick={onAccount}>查看环境与账号</button>}
+      <span className="chw-exp-banner-text">尚未配置发票识别服务凭证，发票仍可上传并手动填写，但无法自动识别。点击右侧按钮通过飞书企业账号授权后即可直接启用。</span>
+      <button className="chw-btn chw-btn-sm" disabled={cloudBusy} onClick={startCloudAuth}>
+        {cloudBusy ? '发起中…' : '飞书授权启用识别服务'}
+      </button>
     </div>}
+
+    {cloudFlow && <section className="chw-exp-auth-card" aria-live="polite">
+      <div className="chw-exp-auth-copy">
+        <strong>请使用飞书企业账号完成授权</strong>
+        <p>授权完成后自动开通云端 OCR 发票识别与小云反馈通知，无需手动配置任何凭证。有效期 30 天，可随时退出或重新授权。</p>
+        <div className="chw-exp-auth-actions">
+          {cloudFlow.url && <a href={cloudFlow.url} target="_blank" rel="noreferrer" className="chw-btn chw-btn-sm">
+            打开飞书授权<Icon name="external" size={13} />
+          </a>}
+          <button className="chw-btn chw-btn-ghost chw-btn-sm" onClick={cancelCloudAuth}>取消</button>
+        </div>
+      </div>
+      {cloudFlow.qr && <div className="chw-exp-auth-qr">
+        <img alt="飞书识别服务授权二维码" src={cloudFlow.qr} />
+        <span>飞书扫码授权</span>
+      </div>}
+    </section>}
 
     <div className="chw-exp-grid-layout">
       <section className="chw-exp-card" aria-labelledby="chw-exp-step-1">

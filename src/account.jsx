@@ -14,6 +14,7 @@ function CheckRow({ icon, label, value, ready }) {
 export function AccountView({ onStatus, openProjects, onInstallCli, onCheckUpdate }) {
   const [info, setInfo] = useState(null)
   const [recognition, setRecognition] = useState(null)
+  const [recognitionMode, setRecognitionMode] = useState('none')
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [flow, setFlow] = useState(null)
@@ -37,7 +38,12 @@ export function AccountView({ onStatus, openProjects, onInstallCli, onCheckUpdat
   useEffect(() => {
     const controller = new AbortController()
     request('expenses', null, controller.signal)
-      .then(result => { if (!controller.signal.aborted) setRecognition(Boolean(result.configured)) })
+      .then(result => {
+        if (!controller.signal.aborted) {
+          setRecognition(Boolean(result.configured))
+          setRecognitionMode(result.mode || 'none')
+        }
+      })
       .catch(() => { if (!controller.signal.aborted) setRecognition(false) })
     return () => controller.abort()
   }, [])
@@ -163,7 +169,9 @@ export function AccountView({ onStatus, openProjects, onInstallCli, onCheckUpdat
           value={!user ? '待检测' : granted ? '创建与编辑' : user.canCreate ? '仅创建' : user.canUpdate ? '仅编辑' : '未授权'} />
         <CheckRow icon="clock" label="上次读取" value={info?.fetchedAt ? new Date(info.fetchedAt).toLocaleString('zh-CN') : '—'} />
         <CheckRow icon="finance" label="发票识别服务" ready={recognition === true}
-          value={recognition === null ? '待检测' : recognition ? '已配置' : '未配置凭证'} />
+          value={recognition === null ? '待检测'
+            : recognition ? (recognitionMode === 'cloud_session' ? '飞书授权已就绪' : '已配置')
+            : '未授权（前往项目报销启用）'} />
       </section>
     </div>
   </div>

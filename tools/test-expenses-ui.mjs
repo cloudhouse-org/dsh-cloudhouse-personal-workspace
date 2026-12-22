@@ -44,6 +44,16 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   // Playwright globs do not let * cross a slash, so the expense paths need their own routes.
   await page.route('**/api/cloudhouse/expenses/recognize', route => route.fulfill({ json: recognize }))
   await page.route('**/api/cloudhouse/expenses/dedup', route => route.fulfill({ json: dedup }))
+  await page.route('**/api/cloudhouse/expenses/auth', route => {
+    const body = route.request().postDataJSON() || {}
+    if (body.action === 'start') {
+      return route.fulfill({ json: { ok: true, flowId: 'flow-ui-1', url: 'https://cloudhouse.com.cn/cloudhouse-agent/auth/plugin/entry/flow-ui-1', qr: '', status: 'waiting' } })
+    }
+    if (body.action === 'poll') {
+      return route.fulfill({ json: { ok: true, status: 'done', expiresAt: '2027-01-22T00:00:00Z', user: { openId: 'ou_test', name: '林知夏' } } })
+    }
+    return route.fulfill({ json: { ok: true, status: 'cancelled' } })
+  })
   await page.route('**/api/cloudhouse/expenses', route => {
     const request = route.request()
     if (request.method() === 'POST') {
@@ -138,14 +148,17 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   assert.equal(await field('发票号码').inputValue(), '')
   assert.equal(await panel.locator('.chw-exp-file').count(), 0)
 
-  // 未配置凭证时给出提示且禁用识别
-  status = { ok: true, configured: false }
+  // 未配置凭证时给出提示、禁用识别，并支持一键飞书授权启用
+  status = { ok: true, configured: false, mode: 'none' }
   await button('项目报销').click()
   await button('工作台').click()
   await button('项目报销').click()
   await panel.getByText('尚未配置发票识别服务凭证').waitFor()
   assert.ok(await button('识别票面').isDisabled())
+  await button('飞书授权启用识别服务').click()
+  await panel.getByText('识别已就绪 · 林知夏').waitFor()
 
+  await page.unroute('**/api/cloudhouse/expenses/auth')
   await page.unroute('**/api/cloudhouse/expenses/dedup')
   await page.unroute('**/api/cloudhouse/expenses/recognize')
   await page.unroute('**/api/cloudhouse/expenses')

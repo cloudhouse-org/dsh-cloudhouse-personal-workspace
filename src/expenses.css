@@ -280,6 +280,58 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.chw .chw-exp-auth-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: 0 2px 4px rgb(26 48 95 / 3%);
+}
+.chw .chw-exp-auth-copy {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chw .chw-exp-auth-copy strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.chw .chw-exp-auth-copy p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.chw .chw-exp-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.chw .chw-exp-auth-qr {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chw .chw-exp-auth-qr img {
+  width: 144px;
+  height: 144px;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: #fff;
+}
 .chw .chw-exp-banner svg {
   flex: none;
 }
