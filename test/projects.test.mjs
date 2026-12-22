@@ -267,6 +267,10 @@ test('createUpdateChecker compares releases, caches result and fails silently', 
   const b2 = await r2.json()
   assert.equal(b2.hasUpdate, true)
   assert.equal(calls, 1)
+  const r3 = await routes.get('/api/cloudhouse/update').fetch(new Request('http://127.0.0.1/api/cloudhouse/update?refresh=1'))
+  const b3 = await r3.json()
+  assert.equal(b3.hasUpdate, true)
+  assert.equal(calls, 2)
 
   const checkFail = createUpdateChecker({
     currentVersion: '0.3.5',

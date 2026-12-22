@@ -11,7 +11,7 @@ function CheckRow({ icon, label, value, ready }) {
   </div>
 }
 
-export function AccountView({ onStatus, openProjects, onInstallCli }) {
+export function AccountView({ onStatus, openProjects, onInstallCli, onCheckUpdate }) {
   const [info, setInfo] = useState(null)
   const [recognition, setRecognition] = useState(null)
   const [busy, setBusy] = useState(true)
@@ -114,7 +114,7 @@ export function AccountView({ onStatus, openProjects, onInstallCli }) {
     <header className="chw-pm-head">
       <h1>环境与账号</h1>
       <div className="chw-pm-actions">
-        <button className="chw-btn chw-btn-ghost" onClick={() => check()} disabled={busy || Boolean(flow)}>
+        <button className="chw-btn chw-btn-ghost" onClick={() => { check(); onCheckUpdate?.() }} disabled={busy || Boolean(flow)}>
           <Icon name="refresh" size={15} />{busy ? '检测中' : '重新检测'}
         </button>
       </div>

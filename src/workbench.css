@@ -183,10 +183,11 @@
   background: var(--grey-1); color: var(--text-helper); font-size: 10px;
 }
 .chw .chw-meta-update {
-  background: var(--klein-soft); color: var(--klein); font-weight: 600; text-decoration: none;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600; text-decoration: none;
   transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
-.chw .chw-meta-update:hover { background: var(--klein); color: #fff; }
+.chw[data-scheme="dark"] .chw-meta-update { color: var(--accent-bright); }
+.chw .chw-meta-update:hover { background: var(--accent); color: var(--accent-on); }
 .chw .chw-footer-user {
   display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 10px;
   border-radius: var(--r-md); background: var(--grey-1); border: 1px solid transparent;

@@ -502,15 +502,20 @@ export function Workbench({ scheme, launch }) {
   const [account, setAccount] = useState(null)
   const [viewerName, setViewerName] = useState('')
   const [updateInfo, setUpdateInfo] = useState(null)
+  const checkUpdate = (refresh = false, signal) => {
+    const url = refresh ? 'update?refresh=1' : 'update'
+    return request(url, null, signal).then(result => {
+      if (result?.hasUpdate && result.url) setUpdateInfo(result)
+    }).catch(() => {})
+  }
+
   useEffect(() => {
     const controller = new AbortController()
     request('account', null, controller.signal).then(result => {
       setAccount(result.state)
       if (result.user?.name) setViewerName(result.user.name)
     }).catch(() => {})
-    request('update', null, controller.signal).then(result => {
-      if (result?.hasUpdate && result.url) setUpdateInfo(result)
-    }).catch(() => {})
+    checkUpdate(false, controller.signal)
     return () => controller.abort()
   }, [])
 
@@ -620,7 +625,7 @@ export function Workbench({ scheme, launch }) {
       <Navigation category={category} select={select} help={() => setModal({ kind: 'help' })} projectSummary={projectSummary} account={account} viewerName={viewerName} updateInfo={updateInfo} />
 
       <main ref={main} aria-busy={busy}>
-        {category === 'account' ? <AccountView onStatus={(state, user) => { setAccount(state); if (user?.name) setViewerName(user.name) }} openProjects={() => select('projects')} onInstallCli={() => open(installCliTask)} />
+        {category === 'account' ? <AccountView onStatus={(state, user) => { setAccount(state); if (user?.name) setViewerName(user.name) }} openProjects={() => select('projects')} onInstallCli={() => open(installCliTask)} onCheckUpdate={() => checkUpdate(true)} />
           : category === 'projects' ? <ProjectsView
           onAccount={() => select('account')}
           onCopy={copyMessage}
