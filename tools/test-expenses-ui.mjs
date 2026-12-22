@@ -34,14 +34,16 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   const panel = app.locator('.chw-exp')
   const field = label => panel.locator('.chw-exp-field', { hasText: label }).locator('input, select')
 
-  let status = { ok: true, configured: true }
-  let recognize = { ok: true, invoice: INVOICE, confidence: 0.93, warnings: [], pages: 1 }
-  let submit = { ok: true, recordId: 'recNew', amount: 1280.5, attachments: { uploaded: 1, failed: [] }, notified: true }
+  let status = { ok: true, configured: true, mode: 'plugin_token' }
+  let recognize = { ok: true, invoice: INVOICE, confidence: 0.93, warnings: [], pages: 1, duplicate: { status: 'clear' } }
+  let dedup = { ok: true, duplicate: { status: 'clear' } }
+  let submit = { ok: true, recordId: 'recNew', amount: 1280.5, attachments: { uploaded: 1, failed: [] }, notified: true, receiptId: 'rcpt-1' }
   const submissions = []
 
   await page.route('**/api/cloudhouse/projects*', route => route.fulfill({ json: PROJECTS }))
-  // Playwright globs do not let * cross a slash, so the two expense paths need their own routes.
+  // Playwright globs do not let * cross a slash, so the expense paths need their own routes.
   await page.route('**/api/cloudhouse/expenses/recognize', route => route.fulfill({ json: recognize }))
+  await page.route('**/api/cloudhouse/expenses/dedup', route => route.fulfill({ json: dedup }))
   await page.route('**/api/cloudhouse/expenses', route => {
     const request = route.request()
     if (request.method() === 'POST') {
@@ -66,6 +68,7 @@ export async function inspectExpenses({ page, capture, pause, button }) {
 
   await button('识别票面').click()
   await panel.getByText('识别置信度 93%').waitFor()
+  await panel.getByText('查重通过：未发现重复报销记录').waitFor()
   assert.equal(await field('发票号码').inputValue(), '26312000000198456721')
   assert.equal(await field('销售方').inputValue(), '广州市测试科技有限公司')
   assert.equal(await field('价税合计').inputValue(), '1280.5')
@@ -110,6 +113,31 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   await panel.locator('.chw-exp-err').filter({ hasText: '工作台返回 200' }).waitFor()
   assert.equal(await panel.locator('.chw-exp-err').innerText().then(t => t.includes('is not valid JSON')), false)
 
+  // 精确重复拦截提交
+  dedup = { ok: true, duplicate: { status: 'duplicate', match: { recordId: 'recDup9', invoiceNo: '26312000000198456721' } } }
+  await button('重新查重').click()
+  await panel.getByText(/检测到重复发票号码（记录 recDup9）/).waitFor()
+  assert.ok(await button('提交报销').isDisabled(), '重复发票必须禁用提交')
+
+  // 相似记录需用户勾选确认后方可提交
+  dedup = { ok: true, duplicate: { status: 'possible_duplicate', matches: [{ recordId: 'recSim2', amount: 1280.5, content: '技术服务费' }] } }
+  await button('重新查重').click()
+  await panel.getByText(/发现 1 条相似报销记录/).waitFor()
+  assert.ok(await button('提交报销').isDisabled(), '相似记录未确认前禁用提交')
+  await panel.getByLabel('我已核对非重复，继续提交').check()
+  assert.ok(await button('提交报销').isEnabled(), '勾选确认后允许提交')
+
+  // 重新提交并验证「继续报销下一张」重置表单
+  dedup = { ok: true, duplicate: { status: 'clear' } }
+  submit = { ok: true, recordId: 'recFinal', amount: 1280.5, attachments: { uploaded: 1, failed: [] }, notified: true, receiptId: 'rcpt-2' }
+  await button('重新查重').click()
+  await panel.getByText('查重通过：未发现重复报销记录').waitFor()
+  await button('提交报销').click()
+  await panel.getByText(/已提交报销记录 recFinal/).waitFor()
+  await button('继续报销下一张').click()
+  assert.equal(await field('发票号码').inputValue(), '')
+  assert.equal(await panel.locator('.chw-exp-file').count(), 0)
+
   // 未配置凭证时给出提示且禁用识别
   status = { ok: true, configured: false }
   await button('项目报销').click()
@@ -118,8 +146,9 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   await panel.getByText('尚未配置发票识别服务凭证').waitFor()
   assert.ok(await button('识别票面').isDisabled())
 
+  await page.unroute('**/api/cloudhouse/expenses/dedup')
   await page.unroute('**/api/cloudhouse/expenses/recognize')
   await page.unroute('**/api/cloudhouse/expenses')
   await page.unroute('**/api/cloudhouse/projects*')
-  console.log('项目报销 | 上传、识别、项目选择、提交、通知与附件失败提示、凭证与格式拒绝通过')
+  console.log('项目报销 | 6步工作流、上传、识别、查重阻断/确认、项目选择、提交、小云反馈与重置通过')
 }

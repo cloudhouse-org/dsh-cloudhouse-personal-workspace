@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createExpenseWriter } from '../lib/expense-writes.js'
+import { checkInvoiceDuplicate, createExpenseWriter } from '../lib/expense-writes.js'
 
 const schema = [
   { name: '所属项目', type: 'link', link_table: 'projects' },
@@ -35,7 +35,7 @@ function input(overrides = {}) {
   }
 }
 
-function fixture({ duplicates = [], uploadFails = false, schema: schemaOverride, readbackRow } = {}) {
+function fixture({ duplicates = [], listRows = [], uploadFails = false, schema: schemaOverride, readbackRow } = {}) {
   const submitted = []
   const uploads = []
   const snapshot = {
@@ -51,6 +51,13 @@ function fixture({ duplicates = [], uploadFails = false, schema: schemaOverride,
       if (args[1] === '+record-search') {
         assert.equal(args[args.indexOf('--format') + 1], 'json')
         return { stdout: JSON.stringify({ data: { record_id_list: duplicates } }) }
+      }
+      if (args[1] === '+record-list') {
+        return { stdout: JSON.stringify({ data: {
+          record_id_list: listRows.map(r => r.id),
+          fields: ['金额', '报销内容', '发票号码'],
+          data: listRows.map(r => [r.amount, r.content, r.invoiceNo || '']),
+        } }) }
       }
       if (args[1] === '+record-batch-create') {
         submitted.push(JSON.parse(await readFile(join(cwd, 'edit.json'), 'utf8')))
@@ -165,4 +172,46 @@ test('空金额被拒绝，不按 0 提交；特殊文件名 .. 被净化', asyn
   const { submit: submitDots, uploads } = fixture()
   await submitDots(input({ files: [{ name: '..', base64: Buffer.from('fake').toString('base64'), kind: 'invoice' }] }))
   assert.deepEqual(uploads, [{ field: '发票', file: join('0', 'file') }])
+})
+
+test('checkInvoiceDuplicate 精确匹配发票号码，无号码时按金额与销售方提示相似记录', async () => {
+  const loaderExact = {
+    load: async () => ({ meta: { baseToken: 'test', projectsTableId: 'projects' } }),
+    getSchema: async () => schema,
+    runner: async args => {
+      if (args[1] === '+record-search') {
+        return { stdout: JSON.stringify({ data: { record_id_list: ['recDup1'] } }) }
+      }
+      return { stdout: JSON.stringify({ data: { record_id_list: [], fields: ['金额', '报销内容'], data: [] } }) }
+    },
+  }
+  const exact = await checkInvoiceDuplicate(loaderExact, { invoiceNo: ' 2631 ab 01 ' })
+  assert.equal(exact.status, 'duplicate')
+  assert.equal(exact.match.recordId, 'recDup1')
+
+  const loaderSimilar = {
+    load: async () => ({ meta: { baseToken: 'test', projectsTableId: 'projects' } }),
+    getSchema: async () => schema,
+    runner: async () => ({ stdout: JSON.stringify({ data: {
+      record_id_list: ['recSim1'],
+      fields: ['金额', '报销内容', '发票号码'],
+      data: [[1280.5, '技术服务费（广州市测试科技有限公司/1280.50）', '']],
+    } }) }),
+  }
+  const similar = await checkInvoiceDuplicate(loaderSimilar, { invoiceNo: '', totalAmount: 1280.5, sellerName: '广州市测试科技有限公司' })
+  assert.equal(similar.status, 'possible_duplicate')
+  assert.equal(similar.matches[0].recordId, 'recSim1')
+})
+
+test('相似记录需 confirmPossibleDuplicate 显式确认后才允许提交', async () => {
+  const { submit, submitted } = fixture({
+    listRows: [{ id: 'recSim1', amount: 1280.5, content: '技术服务费（广州市测试科技有限公司/1280.50）' }],
+  })
+  const noNumber = input({ invoice: { ...invoice, invoiceNo: '' } })
+  await assert.rejects(submit(noNumber), { code: 'conflict' })
+  assert.equal(submitted.length, 0)
+
+  const confirmed = await submit({ ...noNumber, requestId: 'req-confirmed', confirmPossibleDuplicate: true })
+  assert.equal(confirmed.recordId, 'recNew')
+  assert.equal(submitted.length, 1)
 })

@@ -1,6 +1,6 @@
 {
   "name": "dsh-cloudhouse-personal-workspace",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "在 DeepSeek Harness 中查看和编辑飞书项目节点，启动报销、考勤、知识库及开发文档任务。",
   "homepage": "https://github.com/cloudhouse-org/dsh-cloudhouse-personal-workspace#readme",
   "repository": {

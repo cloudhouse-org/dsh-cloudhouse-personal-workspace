@@ -1,0 +1,657 @@
+/* 项目报销 · 继承 .chw-pm 色彩与排版令牌，与项目管理、环境与账号页面保持统一 */
+.chw .chw-exp {
+  container: expenses / inline-size;
+  max-width: 1180px;
+}
+
+.chw .chw-exp-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  margin-top: 34px;
+  margin-bottom: 22px;
+}
+.chw .chw-exp-head-copy {
+  min-width: 0;
+}
+.chw .chw-exp-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  font-weight: 200;
+  letter-spacing: -.03em;
+  line-height: 1.12;
+  color: var(--ink);
+}
+.chw .chw-exp-head p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.chw .chw-exp-status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chw .chw-exp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chw .chw-exp-status-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .7;
+}
+.chw .chw-exp-status-pill[data-ready="true"] {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 28%, transparent);
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+}
+.chw .chw-exp-status-pill[data-ready="false"] {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 30%, transparent);
+  background: var(--warn-bg);
+}
+
+/* Override .chw-pm global disabled spin so idle disabled buttons stay still */
+.chw .chw-exp button:disabled {
+  opacity: .52;
+  cursor: not-allowed;
+}
+.chw .chw-exp button:disabled svg {
+  animation: none;
+}
+.chw .chw-exp button[data-busy="true"] {
+  cursor: wait;
+}
+.chw .chw-exp button[data-busy="true"] svg {
+  animation: pm-spin 1s linear infinite;
+}
+
+/* 6-step workflow stepper */
+.chw .chw-exp-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: 0 2px 4px rgb(26 48 95 / 3%);
+}
+.chw .chw-exp-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  transition: background-color .16s var(--ease), color .16s var(--ease);
+}
+.chw .chw-exp-step-idx {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chw .chw-exp-step-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.chw .chw-exp-step[data-state="active"] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.chw .chw-exp-step[data-state="active"] .chw-exp-step-idx {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.chw .chw-exp-step[data-state="done"] {
+  color: var(--ink);
+}
+.chw .chw-exp-step[data-state="done"] .chw-exp-step-idx {
+  background: color-mix(in srgb, var(--green) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 42%, transparent);
+  color: var(--green);
+}
+.chw .chw-exp-step[data-state="warn"] {
+  background: var(--warn-bg);
+  color: var(--amber);
+}
+.chw .chw-exp-step[data-state="warn"] .chw-exp-step-idx {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #fff;
+}
+.chw .chw-exp-step[data-state="error"] {
+  background: var(--err-bg);
+  color: var(--red);
+}
+.chw .chw-exp-step[data-state="error"] .chw-exp-step-idx {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+/* Dedup result card */
+.chw .chw-exp-dedup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  border: 1px solid var(--rule);
+  background: var(--soft);
+  color: var(--ink);
+}
+.chw .chw-exp-dedup-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.chw .chw-exp-dedup[data-status="clear"] {
+  background: color-mix(in srgb, var(--green) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 26%, transparent);
+  color: var(--green);
+}
+.chw .chw-exp-dedup[data-status="duplicate"] {
+  background: var(--err-bg);
+  border-color: color-mix(in srgb, var(--red) 28%, transparent);
+  color: var(--red);
+}
+.chw .chw-exp-dedup[data-status="possible_duplicate"],
+.chw .chw-exp-dedup[data-status="unknown"] {
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--amber) 28%, transparent);
+  color: var(--amber);
+}
+.chw .chw-exp-dedup-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-body);
+  font-size: 12px;
+}
+.chw .chw-exp-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+.chw .chw-exp-confirm input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+/* Structured receipt card */
+.chw .chw-exp-receipt {
+  margin-top: 14px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--green) 28%, transparent);
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chw .chw-exp-receipt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.chw .chw-exp-receipt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+.chw .chw-exp-receipt-body {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-body);
+  user-select: text;
+}
+.chw .chw-exp-receipt-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Top notice banner */
+.chw .chw-exp-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--amber) 26%, transparent);
+  background: var(--warn-bg);
+  color: var(--amber);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.chw .chw-exp-banner svg {
+  flex: none;
+}
+.chw .chw-exp-banner-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.chw .chw-exp-banner .chw-btn {
+  flex: none;
+}
+
+/* Two-column workspace grid */
+.chw .chw-exp-grid-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.chw .chw-exp-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: 0 2px 4px rgb(26 48 95 / 3%);
+  overflow: hidden;
+}
+.chw .chw-exp-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 13px;
+  border-bottom: 1px solid var(--rule);
+}
+.chw .chw-exp-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.chw .chw-exp-card-title .chw-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chw .chw-exp-card-title h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.chw .chw-exp-card-meta {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.chw .chw-exp-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 20px;
+}
+
+/* Dropzone */
+.chw .chw-exp-drop {
+  flex: 1;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 30px 20px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .16s var(--ease), background-color .16s var(--ease), transform .12s var(--ease);
+}
+.chw .chw-exp-drop:hover {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  background: color-mix(in srgb, var(--tint) 42%, var(--soft));
+}
+.chw .chw-exp-drop:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.chw .chw-exp-drop[data-drag="1"] {
+  border-color: var(--blue);
+  background: var(--tint);
+}
+.chw .chw-exp-drop-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--blue);
+  margin-bottom: 2px;
+  transition: transform .18s var(--ease);
+}
+.chw .chw-exp-drop:hover .chw-exp-drop-ic,
+.chw .chw-exp-drop[data-drag="1"] .chw-exp-drop-ic {
+  transform: translateY(-2px);
+}
+.chw .chw-exp-drop-title {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.chw .chw-exp-note {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* File list */
+.chw .chw-exp-files {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chw .chw-exp-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 13px;
+  min-width: 0;
+}
+.chw .chw-exp-file-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  color: var(--blue);
+  flex: none;
+}
+.chw .chw-exp-file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.chw .chw-exp-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink);
+}
+.chw .chw-exp-file-size {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.chw .chw-exp-file select {
+  height: 28px;
+  padding: 0 24px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background-color: var(--surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 12px) 50%, calc(100% - 8px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  appearance: none;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+  flex: none;
+}
+.chw .chw-exp-file select:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+
+/* Form fields matching .chw-editor */
+.chw .chw-exp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.chw .chw-exp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.chw .chw-exp-field[data-wide="1"] {
+  grid-column: 1 / -1;
+}
+.chw .chw-exp-field > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+.chw .chw-exp-req {
+  color: var(--red);
+  font-weight: 600;
+}
+.chw .chw-exp-field input,
+.chw .chw-exp-field select {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--soft);
+  color: var(--ink);
+  font: 400 13.5px/1.4 var(--font-sans);
+  user-select: text;
+  transition: border-color .15s var(--ease), background-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.chw .chw-exp-field select {
+  padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 11px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  appearance: none;
+  cursor: pointer;
+}
+.chw .chw-exp-field input::placeholder {
+  color: var(--text-placeholder);
+}
+.chw .chw-exp-field input:hover,
+.chw .chw-exp-field select:hover {
+  border-color: var(--muted);
+}
+.chw .chw-exp-field input:focus,
+.chw .chw-exp-field select:focus {
+  outline: none;
+  border-color: var(--blue);
+  background-color: var(--surface);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.chw .chw-exp-field input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card action footer */
+.chw .chw-exp-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--rule);
+}
+.chw .chw-exp-confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  background: var(--tint);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Alerts */
+.chw .chw-exp-warn,
+.chw .chw-exp-err,
+.chw .chw-exp-ok {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  user-select: text;
+}
+.chw .chw-exp-warn svg,
+.chw .chw-exp-err svg,
+.chw .chw-exp-ok svg {
+  flex: none;
+  margin-top: 2px;
+}
+.chw .chw-exp-warn {
+  background: var(--warn-bg);
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 24%, transparent);
+}
+.chw .chw-exp-err {
+  background: var(--err-bg);
+  color: var(--red);
+  border: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
+}
+.chw .chw-exp-ok {
+  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 26%, transparent);
+}
+
+/* Skeleton loading */
+.chw .chw-exp-skeleton-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+}
+.chw .chw-exp-skeleton-grid .chw-pm-skeleton {
+  min-height: 280px;
+}
+
+/* Responsive container queries */
+@container expenses (max-width: 900px) {
+  .chw .chw-exp-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container expenses (max-width: 820px) {
+  .chw .chw-exp-grid-layout,
+  .chw .chw-exp-skeleton-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container expenses (max-width: 560px) {
+  .chw .chw-exp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px;
+  }
+  .chw .chw-exp-head {
+    margin-top: 16px;
+    margin-bottom: 16px;
+  }
+  .chw .chw-exp-head h1 {
+    font-size: 2rem;
+  }
+  .chw .chw-exp-card-head {
+    padding: 14px 16px 12px;
+  }
+  .chw .chw-exp-card-body {
+    padding: 14px 16px 16px;
+  }
+  .chw .chw-exp-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .chw .chw-exp-file {
+    flex-wrap: wrap;
+  }
+  .chw .chw-exp-file-meta {
+    flex: 1 1 160px;
+  }
+}
