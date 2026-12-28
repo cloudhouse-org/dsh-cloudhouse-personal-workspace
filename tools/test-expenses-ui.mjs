@@ -47,7 +47,7 @@ export async function inspectExpenses({ page, capture, pause, button }) {
   await page.route('**/api/cloudhouse/expenses/auth', route => {
     const body = route.request().postDataJSON() || {}
     if (body.action === 'start') {
-      return route.fulfill({ json: { ok: true, flowId: 'flow-ui-1', url: 'https://cloudhouse.com.cn/cloudhouse-agent/auth/plugin/entry/flow-ui-1', qr: '', status: 'waiting' } })
+      return route.fulfill({ json: { ok: true, flowId: 'flow-ui-1', url: 'https://cloudhouse.com.cn/cloudhouse-agent/auth/plugin/entry/flow-ui-1', status: 'waiting' } })
     }
     if (body.action === 'poll') {
       return route.fulfill({ json: { ok: true, status: 'done', expiresAt: '2027-01-22T00:00:00Z', user: { openId: 'ou_test', name: '林知夏' } } })

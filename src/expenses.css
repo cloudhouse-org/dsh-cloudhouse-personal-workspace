@@ -318,20 +318,6 @@
   flex-wrap: wrap;
   margin-top: 6px;
 }
-.chw .chw-exp-auth-qr {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.chw .chw-exp-auth-qr img {
-  width: 144px;
-  height: 144px;
-  border-radius: 10px;
-  border: 1px solid var(--rule);
-  background: #fff;
-}
 .chw .chw-exp-banner svg {
   flex: none;
 }

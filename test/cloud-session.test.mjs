@@ -76,7 +76,6 @@ test('createCloudAuthService start/poll never leaks raw token to caller', async 
   try {
     process.env.CLOUDHOUSE_SESSION_FILE = file
     const service = createCloudAuthService({
-      qrGenerator: async () => 'data:image/png;base64,abc',
       fetchImpl: async url => {
         if (url.endsWith('/auth/plugin/start')) {
           return new Response(JSON.stringify({
@@ -100,7 +99,8 @@ test('createCloudAuthService start/poll never leaks raw token to caller', async 
 
     const started = await service.act({ action: 'start' })
     assert.equal(started.flowId, 'flow-1234')
-    assert.equal(started.qr, 'data:image/png;base64,abc')
+    assert.equal(started.url, 'https://cloudhouse.com.cn/cloudhouse-agent/auth/plugin/entry/flow-1234')
+    assert.equal(started.qr, undefined)
 
     const polled = await service.act({ action: 'poll', flowId: 'flow-1234' })
     assert.equal(polled.status, 'done')

@@ -74,11 +74,11 @@ export function AccountView({ onStatus, openProjects, onInstallCli, onCheckUpdat
           active.current = null
           setFlow(null)
           if (result.state === 'done') await check()
-          else setError('授权未完成或二维码已过期，请重新检测后再试。')
+          else setError('授权未完成或链接已过期，请重新检测后再试。')
           return
         }
         setFlow(result)
-        timer = setTimeout(poll, result.qr ? 1600 : 700)
+        timer = setTimeout(poll, result.url ? 1500 : 700)
       } catch {
         if (!disposed) {
           cancel()
@@ -132,31 +132,28 @@ export function AccountView({ onStatus, openProjects, onInstallCli, onCheckUpdat
           <h2>{label}</h2>
           <p>{!info ? '检查本机 CLI、登录状态和项目表权限。'
             : missing ? '未检测到兼容的飞书 CLI（需 v1.0.101 及以上）。可通过 DSH 引导安装或从官方渠道下载，完成后点击「重新检测」。'
-            : needsSetup ? '首次使用需创建飞书应用。扫码完成配置后，再登录自己的飞书账号。'
+            : needsSetup ? '首次使用需创建飞书应用。打开授权链接完成配置后，再登录自己的飞书账号。'
             : !user ? '登录后可读取项目和字段、创建和更新节点。请用有项目表权限的账号授权。'
             : info.hint || (ready ? '以' + (user.name || '个人飞书账号') + '的身份访问项目。可写范围由飞书表格权限决定。'
               : '可继续查看项目。补充授权后可创建或编辑节点，实际可写范围由飞书决定。')}</p>
           {error && <p role="alert">{error}</p>}
           <div className="chw-account-actions">
             {flow ? <>
-              {flow.url && <a href={flow.url} target="_blank" rel="noreferrer" className="chw-btn">
-                打开飞书授权<Icon name="external" size={14} /></a>}
+              {flow.url ? <a href={flow.url} target="_blank" rel="noreferrer" className="chw-btn">
+                打开飞书授权<Icon name="external" size={14} /></a>
+                : <span className="chw-btn chw-btn-ghost" aria-live="polite">正在获取授权链接…</span>}
               <button className="chw-btn chw-btn-ghost" onClick={() => { cancel(); setFlow(null) }}>取消授权流程</button>
             </> : <>
               {missing && onInstallCli && <button className="chw-btn" onClick={onInstallCli}>用 DSH 引导安装</button>}
               {missing && <a className={'chw-btn' + (onInstallCli ? ' chw-btn-ghost' : '')} target="_blank" rel="noreferrer" href="https://github.com/larksuite/cli/releases/latest">
                 下载飞书 CLI<Icon name="external" size={14} /></a>}
               {info && !missing && !ready && <button className="chw-btn" disabled={busy} onClick={start}>
-                {needsSetup ? '扫码配置应用' : user ? '重新授权' : '扫码登录'}
+                {needsSetup ? '打开链接配置应用' : user ? '重新授权' : '打开链接登录'}
               </button>}
               {read && <button className={'chw-btn' + (ready ? '' : ' chw-btn-ghost')} onClick={openProjects}>进入项目管理<Icon name="arrow" size={15} /></button>}
             </>}
           </div>
         </div>
-        {flow && <div className="chw-account-qr">
-          {flow.qr && <img width="168" height="168" alt="飞书授权二维码" src={flow.qr} />}
-          <span>{flow.url ? '请用飞书扫码，完成后自动检测' : '正在获取二维码…'}</span>
-        </div>}
       </section>
       <section className="chw-account-checks" aria-label="连接状态">
         <CheckRow icon="development" label="飞书 CLI" ready={Boolean(cli)}

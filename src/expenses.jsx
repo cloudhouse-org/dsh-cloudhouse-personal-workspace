@@ -137,7 +137,7 @@ export function ExpensesView({ onAccount }) {
     setError('')
     try {
       const res = await request('expenses/auth', { action: 'start' })
-      setCloudFlow({ flowId: res.flowId, url: res.url, qr: res.qr || '', status: 'waiting' })
+      setCloudFlow({ flowId: res.flowId, url: res.url, status: 'waiting' })
     } catch (err) {
       setError([err.message, err.hint].filter(Boolean).join(' '))
     } finally {
@@ -380,7 +380,7 @@ export function ExpensesView({ onAccount }) {
     {cloudFlow && <section className="chw-exp-auth-card" aria-live="polite">
       <div className="chw-exp-auth-copy">
         <strong>请使用飞书企业账号完成授权</strong>
-        <p>授权完成后自动开通云端 OCR 发票识别与小云反馈通知，无需手动配置任何凭证。有效期 30 天，可随时退出或重新授权。</p>
+        <p>点击下方按钮在浏览器中打开授权链接，完成后自动开通云端 OCR 发票识别与小云反馈通知，无需手动配置任何凭证。有效期 30 天，可随时退出或重新授权。</p>
         <div className="chw-exp-auth-actions">
           {cloudFlow.url && <a href={cloudFlow.url} target="_blank" rel="noreferrer" className="chw-btn chw-btn-sm">
             打开飞书授权<Icon name="external" size={13} />
@@ -388,10 +388,6 @@ export function ExpensesView({ onAccount }) {
           <button className="chw-btn chw-btn-ghost chw-btn-sm" onClick={cancelCloudAuth}>取消</button>
         </div>
       </div>
-      {cloudFlow.qr && <div className="chw-exp-auth-qr">
-        <img alt="飞书识别服务授权二维码" src={cloudFlow.qr} />
-        <span>飞书扫码授权</span>
-      </div>}
     </section>}
 
     <div className="chw-exp-grid-layout">

@@ -368,8 +368,6 @@
 .chw .chw-account-check + .chw-account-check { border-top: 1px solid var(--rule); }
 .chw .chw-account-check strong { display: flex; align-items: center; gap: 5px; margin-left: auto; font-weight: 530; color: var(--ink); text-align: right; }
 .chw .chw-account-check strong svg { color: var(--green); }
-.chw .chw-account-qr { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 12px; margin-inline: auto; }
-.chw .chw-account-qr img { border-radius: 12px; border: 1px solid var(--rule); background: white; }
 @container projects (max-width: 735px) {
   .chw .chw-account { grid-template-columns: minmax(0, 1fr); }
   .chw .chw-account-checks { padding-inline: 16px; }
