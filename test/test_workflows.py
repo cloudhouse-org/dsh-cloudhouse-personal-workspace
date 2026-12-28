@@ -304,6 +304,28 @@ class AttendanceTest(Isolated):
             self.query(ok=False)
             self.assertFalse(self.summary.exists())
 
+    def test_parse_attendance_has_no_hardcoded_double_rule(self):
+        from openpyxl import Workbook
+        from openpyxl import __file__ as installed
+        self.env["PYTHONPATH"] = str(Path(installed).resolve().parents[1])
+        xlsx = self.folder / "att.xlsx"
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["姓名", "考勤组", "实际出勤时长(小时)", "班内工作时长(小时)", "打卡记录"])
+        ws.append([None, None, None, None, "2026-12-07"])
+        ws.append(["测试甲", "26软件打卡", 2.0, 2.0, "20:00,22:00"])
+        wb.save(xlsx)
+        out = self.folder / "parsed.json"
+        self.run_script(ATTENDANCE / "parse_attendance.py", xlsx, "--start", "2026-12-07", "--end", "2026-12-07", "--out", out)
+        person = read(out)["people"][0]
+        self.assertEqual((person["window_bonus_minutes"], person["window_total"]), (0, "2.0"))
+        self.run_script(ATTENDANCE / "parse_attendance.py", xlsx, "--start", "2026-12-07", "--end", "2026-12-07",
+                        "--double-group", "26软件打卡", "--out", out, ok=False)
+        self.run_script(ATTENDANCE / "parse_attendance.py", xlsx, "--start", "2026-12-07", "--end", "2026-12-07",
+                        "--double-group", "26软件打卡", "--double-range", "20:00-23:00", "--out", out)
+        person = read(out)["people"][0]
+        self.assertEqual((person["window_bonus_minutes"], person["window_total"]), (120, "4.0"))
+
 
 class CardTest(Isolated):
     send = ATTENDANCE / "send_cards.py"

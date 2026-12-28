@@ -48,17 +48,24 @@ def main():
     ap.add_argument("--out", default="summary.json")
     ap.add_argument("--known-correction", action="append", default=[],
                     help="姓名=小时，总时长列含无打卡记录修正时经用户确认后传入")
-    ap.add_argument("--double-group", default="26软件打卡")
-    ap.add_argument("--double-range", default="20:00-23:00")
+    ap.add_argument("--double-group", default=None,
+                    help="可选：当次最新规则文档明确规定双倍计入时，由模型传入适用考勤组名")
+    ap.add_argument("--double-range", default=None,
+                    help="可选：与 --double-group 成对传入，格式 HH:MM-HH:MM")
     a = ap.parse_args()
+    if bool(a.double_group) != bool(a.double_range):
+        ap.error("--double-group 与 --double-range 必须成对传入，或不传")
     start, end = date.fromisoformat(a.start), date.fromisoformat(a.end)
     corrections = {}
     for kv in a.known_correction:
         k, v = kv.split("=")
         corrections[k] = float(v)
-    ds, de = a.double_range.split("-")
-    d_start = int(ds[:2]) * 60 + int(ds[3:])
-    d_end = int(de[:2]) * 60 + int(de[3:])
+    if a.double_range:
+        ds, de = a.double_range.split("-")
+        d_start = int(ds[:2]) * 60 + int(ds[3:])
+        d_end = int(de[:2]) * 60 + int(de[3:])
+    else:
+        d_start = d_end = 0
 
     # 部分导出缺少 dimension 元数据，read_only=True 会被误判为 1x1，故用普通模式
     wb = load_workbook(a.xlsx, data_only=True)
@@ -100,14 +107,14 @@ def main():
             sys.exit(1)
         window = [(d, m, b) for d, m, b in daily_all if start <= d <= end]
         raw = sum(m for _, m, _ in window)
-        bonus = sum(b for _, _, b in window) if group == a.double_group else 0
+        bonus = sum(b for _, _, b in window) if (a.double_group and group == a.double_group) else 0
         total = raw + bonus
         people.append({
             "row": len(people) + 3, "name": name, "group": group,
             "daily": [{"date": d.strftime("%m-%d"), "weekday": WEEKDAY[d.weekday()],
                        "minutes": m, "hours_display": round1(m),
-                       "bonus_minutes": b if group == a.double_group else 0,
-                       "bonus_display": round1(b if group == a.double_group else 0)}
+                       "bonus_minutes": b if (a.double_group and group == a.double_group) else 0,
+                       "bonus_display": round1(b if (a.double_group and group == a.double_group) else 0)}
                       for d, m, b in window],
             "window_raw_minutes": raw, "window_bonus_minutes": bonus,
             "window_bonus": round1(bonus), "window_total_minutes": total,

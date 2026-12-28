@@ -2,7 +2,7 @@
 name: cloudhouse-attendance-push
 description: "大云屋上周考勤汇总与推送。按最新规则用统计 API 取数，异常时核对当周 xlsx。只要工时表时仅导出，明确要求推送时四类样板一次性发出、一次批准后统一推送成员、组长、管理群和公告。"
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   requires:
     bins: ["python3", "lark-cli"]
 ---
@@ -20,16 +20,22 @@ metadata:
 
 ## 硬前置（缺一不推）
 
-- **重读最新规则**：每次执行前必须 `docs +fetch` 重新读取最新考勤规则（RULES_URL），以当次读取版本为准；达标线、双倍规则、考勤负责人可能变化，不得沿用上次口径。
+- **重读最新规则（模型实时理解，不写死）**：每次执行前必须 `docs +fetch` 重新读取最新考勤规则（RULES_URL），由模型当场阅读并理解最新文档中的达标线、打卡方式、是否存在双倍/特殊计入规则及异常处理要求；不得沿用上次口径，也不得依赖脚本内置或文档示例中的固定规则。
+- **考勤负责人 API 直取**：各组组长/考勤负责人必须通过飞书考勤组 API 读取**考勤组子负责人**（`sub_group_leader_ids`），不再依赖规则文档中的负责人名单。
 - **数据直取（默认，无需报表）**：每次执行前用考勤统计 API 拉取最新自然周每人每日「实际出勤时长」（`scripts/fetch_stats.py`）。API 异常（权限/接口不可用）才回退到发起人当次提供的最新周 xlsx；两者都没有 → 不推送，不得复用旧表。
 - **频次**：每周一次，按自然周（周一~周日）统计。
 
-## Step 0：运行时解析（不硬编码标识符）
+## Step 0：运行时解析（不硬编码标识符与规则）
 
 - **窗口**：上周自然周周一~周日，作为 `--start/--end`。
-- **RULES_URL**：用户给的考勤规则 wiki 链接，或 wiki 搜"考勤规则"；`docs +fetch` 读取各组每周要求与考勤负责人。
-- **名册 Base**：用户给的链接，或 `drive +search --doc-types bitable` 找含 姓名/年级/组别/负责人信息 字段的名册表；从链接提取 base token 与表 id。
-- **leaders.json**：`[{key,group,display,leader,open_id,req}]`；open_id 取名册「负责人信息」（组长）或 `contact +search-user`，与规则文档考勤负责人交叉一致；req 取文档。
+- **RULES_URL**：用户给的考勤规则 wiki 链接，或 wiki 搜"考勤规则"；`docs +fetch` 读取全文，由模型理解当次最新规则（各组每周要求、是否有双倍或例外规则等）。
+- **考勤组子负责人（API 直取）**：
+  1. `GET /open-apis/attendance/v1/groups?page_size=50`（`--as bot`）获取考勤组列表（`group_id`、`group_name`）。
+  2. 对每个目标考勤组调用 `GET /open-apis/attendance/v1/groups/:group_id?employee_type=employee_id&dept_type=open_id`（`--as bot`），读取 `sub_group_leader_ids`（考勤组子负责人）。
+  3. 用 `GET /open-apis/contact/v3/users/:user_id?user_id_type=user_id`（`--as bot`）解析子负责人的 `open_id` 与姓名。
+  - 若目标考勤组 `sub_group_leader_ids` 为空或多人存在歧义，停下来向用户确认，不得擅自跳过或硬编码回退。
+- **leaders.json**：`[{key,group,display,leader,open_id,req}]`；`leader`/`open_id` 取上方考勤组子负责人 API 解析结果；`req` 由模型从当次最新考勤规则文档理解后填入。
+- **名册 Base**：用户给的链接，或 `drive +search --doc-types bitable` 找含 姓名/年级/组别 字段的名册表；从链接提取 base token 与表 id（用于 Step 1/2 成员范围与姓名→open_id 映射）。
 - **operator 工号**：统计 API 的 `user_id`（操作者）必须与 `employee_type` 同型——用 employee_no 时传操作者工号；传 employee_id 会报 1220001。工号从通讯录 `GET contact/v3/users/:open_id` 的 `employee_no` 读取（bot 身份可读）。
 - **群 chat_id**：管理群 `im +chat-search --query 管理团队 --as bot`；公告两群 `im +chat-search --query 水群 --as bot`（bot 须在群内）。运行时解析，不写入仓库。
 
@@ -54,7 +60,7 @@ python3 "$SKILL_DIR/scripts/parse_attendance.py" <考勤.xlsx> \
   --start <YYYY-MM-DD> --end <YYYY-MM-DD> --out summary.json
 ```
 
-超差中止时先问用户差异原因，确认后加 `--known-correction 姓名=小时` 重跑。核对 stdout：人数、max_diff、双倍加成、零工时、奇数卡审计。
+脚本不内置任何双倍规则；仅当当次最新考勤规则文档明确规定了双倍计入时段和组别时，才由模型按文档传入 `--double-group <考勤组> --double-range <HH:MM-HH:MM>`。超差中止时先问用户差异原因，确认后加 `--known-correction 姓名=小时` 重跑。核对 stdout：人数、max_diff、双倍加成、零工时、奇数卡审计。
 
 ## Step 2：姓名→open_id
 
